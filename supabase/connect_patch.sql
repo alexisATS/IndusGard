@@ -108,3 +108,29 @@ CROSS JOIN (VALUES
 ) AS s(idx, i_val, u_val, t_val, v_val)
 WHERE m.code_machine = 'MOT-TRI-001'
   AND (SELECT COUNT(*) FROM public.mesures WHERE machine_id = m.id) < 10;
+
+-- 5. Privilèges PostgreSQL explicites pour les rôles anon & authenticated (RLS reste actif)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON
+  public.machines,
+  public.noeuds_iot,
+  public.capteurs,
+  public.mesures,
+  public.alertes,
+  public.documents_techniques,
+  public.interventions_maintenance,
+  public.bilan_journalier_alertes
+TO anon, authenticated;
+
+GRANT SELECT, INSERT, UPDATE ON
+  public.conversations_ia,
+  public.messages_ia
+TO anon, authenticated;
+
+GRANT INSERT, UPDATE ON
+  public.mesures,
+  public.alertes,
+  public.interventions_maintenance
+TO authenticated;
+
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
