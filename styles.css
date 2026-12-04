@@ -176,11 +176,11 @@ textarea {
   color: #FFFFFF;
 }
 
-.auth-panel {
+.login-form.auth-panel {
   display: none;
 }
 
-.auth-panel.active {
+.login-form.auth-panel.active {
   display: flex;
 }
 
