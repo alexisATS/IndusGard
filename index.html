@@ -164,7 +164,7 @@
             </article>
           </div>
 
-          <div class="motor-banner">
+          <div id="motor-name" class="motor-banner">
             MOTEUR ASYNCHRONE TRIPHASÉ
           </div>
 
@@ -172,25 +172,25 @@
             <div class="spec-item">
               <span class="spec-key">Pu</span>
               <span class="spec-sep">:</span>
-              <span class="spec-dots">……………</span>
+              <span id="spec-pu" class="spec-dots">……………</span>
               <span class="spec-unit">(W)</span>
             </div>
             <div class="spec-item">
               <span class="spec-key">U</span>
               <span class="spec-sep">:</span>
-              <span class="spec-dots">……………</span>
+              <span id="spec-u" class="spec-dots">……………</span>
               <span class="spec-unit">(V)</span>
             </div>
             <div class="spec-item">
               <span class="spec-key">I</span>
               <span class="spec-sep">:</span>
-              <span class="spec-dots">……………</span>
+              <span id="spec-i" class="spec-dots">……………</span>
               <span class="spec-unit">(A)</span>
             </div>
             <div class="spec-item">
               <span class="spec-key">N</span>
               <span class="spec-sep">:</span>
-              <span class="spec-dots">……………</span>
+              <span id="spec-n" class="spec-dots">……………</span>
               <span class="spec-unit">(%)</span>
             </div>
           </div>
@@ -198,7 +198,7 @@
           <div class="alerts-cta-row">
             <button type="button" class="alerts-cta" data-nav="alertes">
               <span class="alerts-cta-text">Vérifiez vos alertes…</span>
-              <span class="alerts-cta-badge">5</span>
+              <span id="alerts-badge-count" class="alerts-cta-badge">5</span>
             </button>
           </div>
         </div>
@@ -224,7 +224,7 @@
                   <th>NIVEAU DE RISQUE</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody id="alerts-tbody">
                 <tr>
                   <td>JJ/MM/AAAA</td>
                   <td>HH:MM:SS</td>
@@ -252,28 +252,28 @@
             <div class="section-divider"></div>
           </div>
 
-          <p class="daily-date">Journée du JJ/MM/AAAA</p>
+          <p id="daily-date" class="daily-date">Journée du JJ/MM/AAAA</p>
 
           <div class="summary-grid">
             <div class="summary-card summary-total">
               <span class="summary-label">TOTAL</span>
-              <span class="summary-value">5</span>
+              <span id="summary-total" class="summary-value">5</span>
             </div>
             <div class="summary-card summary-low">
               <span class="summary-label">FAIBLE</span>
-              <span class="summary-value">2</span>
+              <span id="summary-low" class="summary-value">2</span>
             </div>
             <div class="summary-card summary-medium">
               <span class="summary-label">MOYEN</span>
-              <span class="summary-value">2</span>
+              <span id="summary-medium" class="summary-value">2</span>
             </div>
             <div class="summary-card summary-high">
               <span class="summary-label">ÉLEVÉ</span>
-              <span class="summary-value">1</span>
+              <span id="summary-high" class="summary-value">1</span>
             </div>
           </div>
 
-          <p class="daily-meta">Premier événement : HH:MM:SS &middot; Dernier événement : HH:MM:SS</p>
+          <p id="daily-meta" class="daily-meta">Premier événement : HH:MM:SS &middot; Dernier événement : HH:MM:SS</p>
         </div>
       </section>
 
@@ -364,6 +364,8 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
