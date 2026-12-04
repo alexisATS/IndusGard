@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IndusGard — Le Gardien Industriel</title>
+  <meta name="description" content="IndusGard — Système de surveillance industriel intelligent IoT & IA pour moteurs asynchrones triphasés." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- =========================================================
+       PAGE 1 : ESPACE TECHNICIEN (CONNEXION)
+       ========================================================= -->
+  <div id="view-login" class="view view-login active">
+    <main class="login-stage">
+      <div class="login-card">
+        <div class="login-logo-wrap">
+          <img src="assets/logo-stacked.png" alt="IndusGard — Le Gardien Industriel" class="login-logo" />
+        </div>
+
+        <h1 class="login-title">ESPACE TECHNICIEN</h1>
+        <p class="login-subtitle">Accès réservé aux techniciens, sur le réseau local.</p>
+
+        <form id="login-form" class="login-form" novalidate>
+          <div class="form-group">
+            <label for="login-id" class="form-label">IDENTIFIANT</label>
+            <input
+              type="text"
+              id="login-id"
+              name="identifiant"
+              class="form-input"
+              placeholder="Votre identifiant technicien"
+              autocomplete="username"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="login-password" class="form-label">MOT DE PASSE</label>
+            <input
+              type="password"
+              id="login-password"
+              name="password"
+              class="form-input"
+              placeholder="Votre mot de passe"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <label class="checkbox-row" for="toggle-password">
+            <input type="checkbox" id="toggle-password" class="checkbox-input" />
+            <span class="checkbox-label">Afficher le mot de passe</span>
+          </label>
+
+          <button type="submit" class="btn-primary btn-full">SE CONNECTER</button>
+        </form>
+
+        <div class="login-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Réseau local &middot; Connexion sécurisée</span>
+        </div>
+      </div>
+    </main>
+
+    <div class="login-footer-zone">
+      <footer class="site-footer">
+        by Alexis FADONOUGBO_IndusGard_2026
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SHELL PRINCIPAL (PAGES 2, 3, 4, 5)
+       ========================================================= -->
+  <div id="app-shell" class="app-shell">
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="#accueil" class="brand-link" data-nav="accueil" aria-label="IndusGard Accueil">
+          <img src="assets/logo-horizontal.png" alt="IndusGard — Le Gardien Industriel" class="header-logo" />
+        </a>
+
+        <nav class="main-nav" aria-label="Navigation principale">
+          <button type="button" class="nav-btn active" data-nav="accueil">ACCUEIL</button>
+          <button type="button" class="nav-btn" data-nav="alertes">ALERTES</button>
+          <button type="button" class="nav-btn" data-nav="assistant">ASSISTANT IA</button>
+        </nav>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <!-- =====================================================
+           PAGE 2 : ACCUEIL
+           ===================================================== -->
+      <section id="view-accueil" class="page-section active" aria-labelledby="heading-machine">
+        <div class="container">
+          <div class="system-banner">
+            SYSTÈME DE SURVEILLANCE INDUSTRIEL INTELLIGENT
+          </div>
+
+          <div class="section-header">
+            <h1 id="heading-machine" class="section-title">MACHINE</h1>
+            <div class="section-divider"></div>
+          </div>
+
+          <div class="sub-banner">
+            LES PARAMÈTRES DE LA SURVEILLANCE
+          </div>
+
+          <div class="metrics-grid">
+            <!-- Carte 1 : Courant -->
+            <article class="metric-card">
+              <h2 class="metric-name">COURANT</h2>
+              <div class="metric-value-row">
+                <span class="metric-source">Moteur</span>
+                <div class="metric-reading">
+                  <span class="metric-number" id="val-courant">3,1</span>
+                  <span class="metric-unit">A</span>
+                </div>
+              </div>
+              <button type="button" class="btn-outline-red" data-open-curve="courant">VOIR LA COURBE</button>
+            </article>
+
+            <!-- Carte 2 : Tension -->
+            <article class="metric-card">
+              <h2 class="metric-name">TENSION</h2>
+              <div class="metric-value-row">
+                <span class="metric-source">Moteur</span>
+                <div class="metric-reading">
+                  <span class="metric-number" id="val-tension">230</span>
+                  <span class="metric-unit">V</span>
+                </div>
+              </div>
+              <button type="button" class="btn-outline-red" data-open-curve="tension">VOIR LA COURBE</button>
+            </article>
+
+            <!-- Carte 3 : Température -->
+            <article class="metric-card">
+              <h2 class="metric-name">TEMPÉRATURE</h2>
+              <div class="metric-value-row">
+                <span class="metric-source">Moteur</span>
+                <div class="metric-reading">
+                  <span class="metric-number" id="val-temperature">54,2</span>
+                  <span class="metric-unit">°C</span>
+                </div>
+              </div>
+              <button type="button" class="btn-outline-red" data-open-curve="temperature">VOIR LA COURBE</button>
+            </article>
+
+            <!-- Carte 4 : Vibration -->
+            <article class="metric-card">
+              <h2 class="metric-name">VIBRATION</h2>
+              <div class="metric-value-row">
+                <span class="metric-source">Moteur</span>
+                <div class="metric-reading">
+                  <span class="metric-number" id="val-vibration">0,12</span>
+                  <span class="metric-unit">g</span>
+                </div>
+              </div>
+              <button type="button" class="btn-outline-red" data-open-curve="vibration">VOIR LA COURBE</button>
+            </article>
+          </div>
+
+          <div class="motor-banner">
+            MOTEUR ASYNCHRONE TRIPHASÉ
+          </div>
+
+          <div class="motor-specs-card">
+            <div class="spec-item">
+              <span class="spec-key">Pu</span>
+              <span class="spec-sep">:</span>
+              <span class="spec-dots">……………</span>
+              <span class="spec-unit">(W)</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-key">U</span>
+              <span class="spec-sep">:</span>
+              <span class="spec-dots">……………</span>
+              <span class="spec-unit">(V)</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-key">I</span>
+              <span class="spec-sep">:</span>
+              <span class="spec-dots">……………</span>
+              <span class="spec-unit">(A)</span>
+            </div>
+            <div class="spec-item">
+              <span class="spec-key">N</span>
+              <span class="spec-sep">:</span>
+              <span class="spec-dots">……………</span>
+              <span class="spec-unit">(%)</span>
+            </div>
+          </div>
+
+          <div class="alerts-cta-row">
+            <button type="button" class="alerts-cta" data-nav="alertes">
+              <span class="alerts-cta-text">Vérifiez vos alertes…</span>
+              <span class="alerts-cta-badge">5</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PAGE 3 : ALERTES
+           ===================================================== -->
+      <section id="view-alertes" class="page-section" aria-labelledby="heading-alertes">
+        <div class="container">
+          <div class="section-header">
+            <h1 id="heading-alertes" class="section-title">HISTORIQUE DES ALERTES</h1>
+            <div class="section-divider"></div>
+          </div>
+
+          <div class="table-card">
+            <table class="alerts-table">
+              <thead>
+                <tr>
+                  <th>DATE</th>
+                  <th>HEURE</th>
+                  <th>PROBLÈMES SIGNALÉS</th>
+                  <th>NIVEAU DE RISQUE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>JJ/MM/AAAA</td>
+                  <td>HH:MM:SS</td>
+                  <td>[Problème signalé]</td>
+                  <td><span class="risk-badge risk-low">FAIBLE</span></td>
+                </tr>
+                <tr>
+                  <td>JJ/MM/AAAA</td>
+                  <td>HH:MM:SS</td>
+                  <td>[Problème signalé]</td>
+                  <td><span class="risk-badge risk-medium">MOYEN</span></td>
+                </tr>
+                <tr>
+                  <td>JJ/MM/AAAA</td>
+                  <td>HH:MM:SS</td>
+                  <td>[Problème signalé]</td>
+                  <td><span class="risk-badge risk-high">ÉLEVÉ</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="section-header section-header-spaced">
+            <h2 class="section-title">BILAN JOURNALIER DES ÉVÉNEMENTS</h2>
+            <div class="section-divider"></div>
+          </div>
+
+          <p class="daily-date">Journée du JJ/MM/AAAA</p>
+
+          <div class="summary-grid">
+            <div class="summary-card summary-total">
+              <span class="summary-label">TOTAL</span>
+              <span class="summary-value">5</span>
+            </div>
+            <div class="summary-card summary-low">
+              <span class="summary-label">FAIBLE</span>
+              <span class="summary-value">2</span>
+            </div>
+            <div class="summary-card summary-medium">
+              <span class="summary-label">MOYEN</span>
+              <span class="summary-value">2</span>
+            </div>
+            <div class="summary-card summary-high">
+              <span class="summary-label">ÉLEVÉ</span>
+              <span class="summary-value">1</span>
+            </div>
+          </div>
+
+          <p class="daily-meta">Premier événement : HH:MM:SS &middot; Dernier événement : HH:MM:SS</p>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PAGE 4 : ASSISTANT IA
+           ===================================================== -->
+      <section id="view-assistant" class="page-section" aria-labelledby="heading-assistant">
+        <div class="container">
+          <div class="section-header">
+            <h1 id="heading-assistant" class="section-title">ASSISTANT CONVERSATIONNEL</h1>
+            <div class="section-divider"></div>
+          </div>
+
+          <div id="chat-messages" class="chat-box">
+            <div id="chat-empty" class="chat-empty">
+              Aucune conversation pour le moment.
+            </div>
+          </div>
+
+          <form id="chat-form" class="chat-form">
+            <textarea
+              id="chat-input"
+              class="chat-textarea"
+              placeholder="Posez une question à votre assistant..."
+              aria-label="Votre question"
+            ></textarea>
+
+            <div class="chat-actions">
+              <button type="submit" class="btn-primary btn-send">ENVOYER</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PAGE 5 : COURBE EN DIRECT
+           ===================================================== -->
+      <section id="view-courbe" class="page-section" aria-labelledby="heading-courbe">
+        <div class="container">
+          <button type="button" class="back-link" data-nav="accueil">
+            &larr; Retour à l'accueil
+          </button>
+
+          <div class="section-header">
+            <h1 id="heading-courbe" class="section-title">COURBE EN DIRECT</h1>
+            <div class="section-divider"></div>
+          </div>
+
+          <div class="curve-tabs" role="tablist" aria-label="Paramètre surveillé">
+            <button type="button" class="curve-tab active" role="tab" aria-selected="true" data-curve-tab="courant">COURANT</button>
+            <button type="button" class="curve-tab" role="tab" aria-selected="false" data-curve-tab="tension">TENSION</button>
+            <button type="button" class="curve-tab" role="tab" aria-selected="false" data-curve-tab="temperature">TEMPÉRATURE</button>
+            <button type="button" class="curve-tab" role="tab" aria-selected="false" data-curve-tab="vibration">VIBRATION</button>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h2 id="chart-title" class="chart-title">COURANT DU MOTEUR</h2>
+                <p class="chart-subtitle">Dernières 60 secondes &middot; mise à jour toutes les secondes</p>
+              </div>
+              <div class="chart-kpi">
+                <span id="chart-value" class="chart-value">3,1</span>
+                <span id="chart-unit" class="chart-unit">A</span>
+              </div>
+            </div>
+
+            <div class="chart-canvas-wrap">
+              <svg id="live-chart-svg" class="chart-svg" viewBox="0 0 1060 220" preserveAspectRatio="none" role="img" aria-label="Courbe en direct du paramètre moteur">
+                <!-- Gridlines & Y labels rendered dynamically -->
+              </svg>
+            </div>
+
+            <div class="chart-x-axis">
+              <span>-60 s</span>
+              <span>-30 s</span>
+              <span>maintenant</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="footer-wrap">
+        <footer class="site-footer" title="Double-cliquer pour revenir à l'espace technicien">
+          by Alexis FADONOUGBO_IndusGard_2026
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
