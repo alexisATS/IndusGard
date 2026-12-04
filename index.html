@@ -14,7 +14,7 @@
 <body>
 
   <!-- =========================================================
-       PAGE 1 : ESPACE TECHNICIEN (CONNEXION)
+       PAGE 1 : ESPACE TECHNICIEN (CONNEXION & INSCRIPTION)
        ========================================================= -->
   <div id="view-login" class="view view-login active">
     <main class="login-stage">
@@ -26,7 +26,13 @@
         <h1 class="login-title">ESPACE TECHNICIEN</h1>
         <p class="login-subtitle">Accès réservé aux techniciens, sur le réseau local.</p>
 
-        <form id="login-form" class="login-form" novalidate>
+        <div class="auth-tabs" role="tablist" aria-label="Mode d'authentification">
+          <button type="button" class="auth-tab active" role="tab" aria-selected="true" data-auth-mode="login">CONNEXION</button>
+          <button type="button" class="auth-tab" role="tab" aria-selected="false" data-auth-mode="register">INSCRIPTION</button>
+        </div>
+
+        <!-- Formulaire de connexion -->
+        <form id="login-form" class="login-form auth-panel active" novalidate>
           <div class="form-group">
             <label for="login-id" class="form-label">IDENTIFIANT</label>
             <input
@@ -36,6 +42,7 @@
               class="form-input"
               placeholder="Votre identifiant technicien"
               autocomplete="username"
+              required
             />
           </div>
 
@@ -48,6 +55,7 @@
               class="form-input"
               placeholder="Votre mot de passe"
               autocomplete="current-password"
+              required
             />
           </div>
 
@@ -56,7 +64,104 @@
             <span class="checkbox-label">Afficher le mot de passe</span>
           </label>
 
-          <button type="submit" class="btn-primary btn-full">SE CONNECTER</button>
+          <div id="login-feedback" class="auth-feedback" role="alert" aria-live="polite"></div>
+
+          <button type="submit" id="login-submit" class="btn-primary btn-full">SE CONNECTER</button>
+
+          <p class="auth-switch-hint">
+            Pas encore de compte ?
+            <button type="button" class="auth-switch-link" data-auth-mode="register">Créer un compte</button>
+          </p>
+        </form>
+
+        <!-- Formulaire d'inscription -->
+        <form id="register-form" class="login-form auth-panel" novalidate>
+          <div class="form-group">
+            <label for="reg-fullname" class="form-label">NOM COMPLET</label>
+            <input
+              type="text"
+              id="reg-fullname"
+              name="nom_complet"
+              class="form-input"
+              placeholder="Ex. : Alexis FADONOUGBO"
+              autocomplete="name"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reg-id" class="form-label">IDENTIFIANT</label>
+            <input
+              type="text"
+              id="reg-id"
+              name="identifiant"
+              class="form-input"
+              placeholder="Ex. : jean.tech"
+              autocomplete="username"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reg-email" class="form-label">ADRESSE E-MAIL</label>
+            <input
+              type="email"
+              id="reg-email"
+              name="email"
+              class="form-input"
+              placeholder="Ex. : technicien@indusgard.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reg-role" class="form-label">RÔLE</label>
+            <select id="reg-role" name="role" class="form-input form-select">
+              <option value="technicien" selected>Technicien</option>
+              <option value="superviseur">Superviseur</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-password" class="form-label">MOT DE PASSE</label>
+            <input
+              type="password"
+              id="reg-password"
+              name="password"
+              class="form-input"
+              placeholder="Minimum 6 caractères"
+              autocomplete="new-password"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reg-password-confirm" class="form-label">CONFIRMER LE MOT DE PASSE</label>
+            <input
+              type="password"
+              id="reg-password-confirm"
+              name="password_confirm"
+              class="form-input"
+              placeholder="Répétez votre mot de passe"
+              autocomplete="new-password"
+              required
+            />
+          </div>
+
+          <label class="checkbox-row" for="toggle-reg-password">
+            <input type="checkbox" id="toggle-reg-password" class="checkbox-input" />
+            <span class="checkbox-label">Afficher les mots de passe</span>
+          </label>
+
+          <div id="register-feedback" class="auth-feedback" role="alert" aria-live="polite"></div>
+
+          <button type="submit" id="register-submit" class="btn-primary btn-full">CRÉER UN COMPTE</button>
+
+          <p class="auth-switch-hint">
+            Déjà inscrit ?
+            <button type="button" class="auth-switch-link" data-auth-mode="login">Se connecter</button>
+          </p>
         </form>
 
         <div class="login-status">
@@ -87,6 +192,13 @@
           <button type="button" class="nav-btn active" data-nav="accueil">ACCUEIL</button>
           <button type="button" class="nav-btn" data-nav="alertes">ALERTES</button>
           <button type="button" class="nav-btn" data-nav="assistant">ASSISTANT IA</button>
+          <button type="button" id="logout-btn" class="nav-logout-btn" title="Se déconnecter" aria-label="Se déconnecter">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
         </nav>
       </div>
     </header>
