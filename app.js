@@ -26,11 +26,29 @@
   const navButtons = document.querySelectorAll('.nav-btn[data-nav]');
   const curveTabs = document.querySelectorAll('.curve-tab[data-curve-tab]');
 
-  // Login elements
+  // Login & Register elements
+  const authTabs = document.querySelectorAll('.auth-tab[data-auth-mode]');
+  const authModeTriggers = document.querySelectorAll('[data-auth-mode]');
   const loginForm = document.getElementById('login-form');
   const loginId = document.getElementById('login-id');
   const loginPassword = document.getElementById('login-password');
   const togglePassword = document.getElementById('toggle-password');
+  const loginFeedback = document.getElementById('login-feedback');
+  const loginSubmit = document.getElementById('login-submit');
+
+  const registerForm = document.getElementById('register-form');
+  const regFullname = document.getElementById('reg-fullname');
+  const regId = document.getElementById('reg-id');
+  const regEmail = document.getElementById('reg-email');
+  const regRole = document.getElementById('reg-role');
+  const regPassword = document.getElementById('reg-password');
+  const regPasswordConfirm = document.getElementById('reg-password-confirm');
+  const toggleRegPassword = document.getElementById('toggle-reg-password');
+  const registerFeedback = document.getElementById('register-feedback');
+  const registerSubmit = document.getElementById('register-submit');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  const SESSION_STORAGE_KEY = 'indusgard_technicien_session';
 
   // Dashboard motor & specs elements
   const motorNameEl = document.getElementById('motor-name');
@@ -497,16 +515,94 @@
     }
   }
 
+  // --- Session & Auth UI Helpers ---
+  function loadStoredSession() {
+    try {
+      const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.id && parsed.identifiant ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveSession(technicien) {
+    state.technicien = technicien;
+    try {
+      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(technicien));
+    } catch {
+      // ignore storage errors in restricted environments
+    }
+    updateLogoutTooltip();
+  }
+
+  function clearSession() {
+    state.technicien = null;
+    state.conversationId = null;
+    try {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    updateLogoutTooltip();
+  }
+
+  function updateLogoutTooltip() {
+    if (!logoutBtn) return;
+    if (state.technicien) {
+      logoutBtn.title = `Se déconnecter (${state.technicien.nom_complet} · ${state.technicien.identifiant})`;
+    } else {
+      logoutBtn.title = 'Se déconnecter';
+    }
+  }
+
+  function showAuthFeedback(el, type, message) {
+    if (!el) return;
+    el.className = 'auth-feedback';
+    if (!message) {
+      el.textContent = '';
+      return;
+    }
+    el.textContent = message;
+    el.classList.add(type === 'success' ? 'is-success' : 'is-error');
+  }
+
+  function setAuthMode(mode, updateHash = false) {
+    const isRegister = mode === 'register';
+    authTabs.forEach((tab) => {
+      const active = tab.dataset.authMode === (isRegister ? 'register' : 'login');
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+    if (loginForm) loginForm.classList.toggle('active', !isRegister);
+    if (registerForm) registerForm.classList.toggle('active', isRegister);
+    showAuthFeedback(loginFeedback, null, '');
+    showAuthFeedback(registerFeedback, null, '');
+    if (updateHash) {
+      history.replaceState(null, '', isRegister ? '#register' : '#login');
+    }
+  }
+
   // --- Routing ---
   function navigate(route, curveKey) {
-    if (route === 'login') {
+    if (route === 'login' || route === 'register' || route === 'inscription') {
       activeRoute = 'login';
       viewLogin.classList.add('active');
       appShell.classList.remove('active');
-      if (window.location.hash !== '#login' && window.location.hash !== '') {
-        history.replaceState(null, '', '#login');
+      const mode = route === 'login' ? 'login' : 'register';
+      setAuthMode(mode, false);
+      const targetHash = mode === 'register' ? '#register' : '#login';
+      if (window.location.hash !== targetHash && !(mode === 'login' && window.location.hash === '')) {
+        history.replaceState(null, '', targetHash);
       }
       window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+
+    // Protect authenticated views
+    if (!state.technicien) {
+      navigate('login');
       return;
     }
 
@@ -545,7 +641,15 @@
   function syncFromHash() {
     const raw = (window.location.hash || '').replace(/^#\/?/, '').trim().toLowerCase();
     if (!raw || raw === 'login') {
-      navigate('login');
+      if (state.technicien && raw === '') {
+        navigate('accueil');
+      } else {
+        navigate('login');
+      }
+      return;
+    }
+    if (raw === 'register' || raw === 'inscription') {
+      navigate('register');
       return;
     }
     if (raw.startsWith('courbe')) {
@@ -558,7 +662,7 @@
       navigate(raw);
       return;
     }
-    navigate('login');
+    navigate(state.technicien ? 'accueil' : 'login');
   }
 
   // --- Curve Rendering ---
@@ -782,27 +886,174 @@
   }
 
   // --- Event Listeners ---
+  authModeTriggers.forEach((el) => {
+    el.addEventListener('click', () => {
+      setAuthMode(el.dataset.authMode, true);
+    });
+  });
+
   if (togglePassword && loginPassword) {
     togglePassword.addEventListener('change', () => {
       loginPassword.type = togglePassword.checked ? 'text' : 'password';
     });
   }
 
+  if (toggleRegPassword && regPassword && regPasswordConfirm) {
+    toggleRegPassword.addEventListener('change', () => {
+      const type = toggleRegPassword.checked ? 'text' : 'password';
+      regPassword.type = type;
+      regPasswordConfirm.type = type;
+    });
+  }
+
   if (loginForm) {
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const identifiant = (loginId?.value || '').trim() || 'alexis.tech';
-      if (sb) {
-        try {
-          const { data } = await sb.rpc('login_technicien', { p_identifiant: identifiant });
-          if (Array.isArray(data) && data.length > 0) {
-            state.technicien = data[0];
-          }
-        } catch (err) {
-          console.warn('[IndusGard] Connexion RPC technicien:', err);
+      showAuthFeedback(loginFeedback, null, '');
+
+      const identifiant = (loginId?.value || '').trim();
+      const password = loginPassword?.value || '';
+
+      if (!identifiant || !password) {
+        showAuthFeedback(loginFeedback, 'error', 'Veuillez renseigner votre identifiant et votre mot de passe.');
+        return;
+      }
+
+      if (!sb) {
+        showAuthFeedback(loginFeedback, 'error', 'Connexion à la base Supabase indisponible.');
+        return;
+      }
+
+      const prevLabel = loginSubmit ? loginSubmit.textContent : 'SE CONNECTER';
+      if (loginSubmit) {
+        loginSubmit.disabled = true;
+        loginSubmit.textContent = 'CONNEXION…';
+      }
+
+      try {
+        const { data, error } = await sb.rpc('authenticate_technicien', {
+          p_identifiant: identifiant,
+          p_mot_de_passe: password,
+        });
+
+        if (error) {
+          showAuthFeedback(loginFeedback, 'error', `Erreur serveur : ${error.message}`);
+          return;
+        }
+
+        if (!data || !data.ok || !data.technicien) {
+          showAuthFeedback(loginFeedback, 'error', data?.error || 'Identifiant ou mot de passe incorrect.');
+          return;
+        }
+
+        saveSession(data.technicien);
+        if (loginPassword) loginPassword.value = '';
+        navigate('accueil');
+      } catch (err) {
+        showAuthFeedback(loginFeedback, 'error', 'Impossible de joindre la base de données. Réessayez.');
+        console.warn('[IndusGard] Erreur connexion:', err);
+      } finally {
+        if (loginSubmit) {
+          loginSubmit.disabled = false;
+          loginSubmit.textContent = prevLabel;
         }
       }
-      navigate('accueil');
+    });
+  }
+
+  if (registerForm) {
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthFeedback(registerFeedback, null, '');
+
+      const nomComplet = (regFullname?.value || '').trim();
+      const identifiant = (regId?.value || '').trim();
+      const email = (regEmail?.value || '').trim();
+      const role = regRole?.value || 'technicien';
+      const password = regPassword?.value || '';
+      const confirm = regPasswordConfirm?.value || '';
+
+      if (nomComplet.length < 2) {
+        showAuthFeedback(registerFeedback, 'error', 'Veuillez saisir votre nom complet (minimum 2 caractères).');
+        return;
+      }
+      if (identifiant.length < 3 || !/^[a-zA-Z0-9._-]+$/.test(identifiant)) {
+        showAuthFeedback(
+          registerFeedback,
+          'error',
+          "L'identifiant doit contenir au moins 3 caractères (lettres, chiffres, ., _, -)."
+        );
+        return;
+      }
+      if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        showAuthFeedback(registerFeedback, 'error', 'Veuillez saisir une adresse e-mail valide.');
+        return;
+      }
+      if (password.length < 6) {
+        showAuthFeedback(registerFeedback, 'error', 'Le mot de passe doit contenir au moins 6 caractères.');
+        return;
+      }
+      if (password !== confirm) {
+        showAuthFeedback(registerFeedback, 'error', 'Les deux mots de passe ne correspondent pas.');
+        return;
+      }
+      if (!sb) {
+        showAuthFeedback(registerFeedback, 'error', 'Connexion à la base Supabase indisponible.');
+        return;
+      }
+
+      const prevLabel = registerSubmit ? registerSubmit.textContent : 'CRÉER UN COMPTE';
+      if (registerSubmit) {
+        registerSubmit.disabled = true;
+        registerSubmit.textContent = 'CRÉATION…';
+      }
+
+      try {
+        const { data, error } = await sb.rpc('register_technicien', {
+          p_nom_complet: nomComplet,
+          p_identifiant: identifiant,
+          p_email: email,
+          p_mot_de_passe: password,
+          p_role: role,
+        });
+
+        if (error) {
+          showAuthFeedback(registerFeedback, 'error', `Erreur serveur : ${error.message}`);
+          return;
+        }
+
+        if (!data || !data.ok || !data.technicien) {
+          showAuthFeedback(registerFeedback, 'error', data?.error || "Impossible de créer le compte.");
+          return;
+        }
+
+        saveSession(data.technicien);
+        showAuthFeedback(
+          registerFeedback,
+          'success',
+          `Compte créé avec succès ! Bienvenue ${data.technicien.nom_complet}.`
+        );
+        registerForm.reset();
+
+        window.setTimeout(() => {
+          navigate('accueil');
+        }, 650);
+      } catch (err) {
+        showAuthFeedback(registerFeedback, 'error', 'Impossible de joindre la base de données. Réessayez.');
+        console.warn('[IndusGard] Erreur inscription:', err);
+      } finally {
+        if (registerSubmit) {
+          registerSubmit.disabled = false;
+          registerSubmit.textContent = prevLabel;
+        }
+      }
+    });
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      clearSession();
+      navigate('login');
     });
   }
 
@@ -857,12 +1108,17 @@
   }
 
   document.querySelectorAll('#app-shell .site-footer').forEach((footer) => {
-    footer.addEventListener('dblclick', () => navigate('login'));
+    footer.addEventListener('dblclick', () => {
+      clearSession();
+      navigate('login');
+    });
   });
 
   window.addEventListener('hashchange', syncFromHash);
 
-  // Initial boot
+  // Initial boot: restore stored technician session if present
+  state.technicien = loadStoredSession();
+  updateLogoutTooltip();
   renderChart();
   syncFromHash();
 })();
