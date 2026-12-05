@@ -486,8 +486,14 @@
 
   function setChatMobileMode(mode) {
     if (!chatApp) return;
-    chatApp.classList.toggle('mobile-show-list', mode === 'list');
-    chatApp.classList.toggle('mobile-show-thread', mode !== 'list');
+    const isList = mode === 'list';
+    chatApp.classList.toggle('mobile-show-list', isList);
+    chatApp.classList.toggle('mobile-show-thread', !isList);
+    if (btnChatBack) {
+      btnChatBack.classList.toggle('active', isList);
+      const lbl = btnChatBack.querySelector('span');
+      if (lbl) lbl.textContent = isList ? 'Discussion' : 'Discussions';
+    }
   }
 
   function renderConversationList() {
@@ -1871,7 +1877,10 @@
     btnNewChatHeader.addEventListener('click', () => startNewConversation(true));
   }
   if (btnChatBack) {
-    btnChatBack.addEventListener('click', () => setChatMobileMode('list'));
+    btnChatBack.addEventListener('click', () => {
+      const showingList = chatApp && chatApp.classList.contains('mobile-show-list');
+      setChatMobileMode(showingList ? 'thread' : 'list');
+    });
   }
   if (btnComposerPlus && chatQuickBar) {
     btnComposerPlus.addEventListener('click', () => {
