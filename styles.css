@@ -895,6 +895,9 @@ textarea {
   background-color: #FFFFFF;
   border-right: 1px solid #EAECEF;
   min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
 }
 
 .chat-sidebar-header {
@@ -1452,7 +1455,9 @@ textarea {
 
 .composer-input {
   flex: 1 1 auto;
-  min-height: 38px;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
   max-height: 108px;
   padding: 9px 14px;
   border: 1px solid #E5E7EB;
@@ -1463,6 +1468,7 @@ textarea {
   color: var(--text-primary);
   line-height: 1.4;
   resize: none;
+  overflow-y: hidden;
   outline: none;
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
@@ -1503,10 +1509,14 @@ textarea {
 
 @media (max-width: 820px) {
   .chat-app {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     height: calc(100vh - 205px);
     min-height: 470px;
     max-height: 680px;
+  }
+
+  .chat-sidebar {
+    border-right: none;
   }
 
   .chat-app.mobile-show-thread .chat-sidebar {
