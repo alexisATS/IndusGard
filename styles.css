@@ -875,9 +875,19 @@ textarea {
    PAGE 4 : ASSISTANT IA — MESSENGER CHAT UI
    ========================================================================== */
 
+#app-shell.route-assistant .footer-wrap {
+  display: none;
+}
+
+#view-assistant .container {
+  padding-bottom: 18px;
+}
+
 .chat-app {
   width: 100%;
-  height: 600px;
+  height: calc(100vh - 190px);
+  min-height: 540px;
+  max-height: 760px;
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-top: 4px solid var(--brand-red);
@@ -1425,18 +1435,302 @@ textarea {
   display: none;
 }
 
-/* --- Bottom Composer Bar (just like mobile messenger reference) --- */
-.chat-composer {
+/* --- Image & Voice Note Bubbles --- */
+.chat-bubble-image {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 11px;
+  margin-bottom: 6px;
+  cursor: zoom-in;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.chat-bubble-ai .chat-bubble-image {
+  border-color: #E5E7EB;
+}
+
+.voice-note-player {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 10px;
-  padding: 12px 16px;
+  min-width: 190px;
+  padding: 2px 0;
+}
+
+.voice-play-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.1s ease;
+}
+
+.voice-play-btn:hover {
+  background-color: rgba(255, 255, 255, 0.34);
+}
+
+.chat-bubble-ai .voice-play-btn {
+  background-color: var(--brand-red);
+  color: #FFFFFF;
+}
+
+.voice-wave-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  cursor: pointer;
+}
+
+.voice-bar {
+  width: 3px;
+  border-radius: 99px;
+  background-color: rgba(255, 255, 255, 0.42);
+  transition: background-color 0.15s ease;
+}
+
+.voice-bar.played {
+  background-color: #FFFFFF;
+}
+
+.chat-bubble-ai .voice-bar {
+  background-color: #D1D5DB;
+}
+
+.chat-bubble-ai .voice-bar.played {
+  background-color: var(--brand-red);
+}
+
+.voice-duration {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.92;
+  flex-shrink: 0;
+}
+
+.voice-transcript {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 11.5px;
+  font-style: italic;
+  opacity: 0.92;
+}
+
+/* --- Attachment Preview Bar --- */
+.chat-attachment-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
   background-color: #FFFFFF;
   border-top: 1px solid #EAECEF;
   flex-shrink: 0;
 }
 
-.composer-plus-btn {
+.chat-attachment-preview[hidden] {
+  display: none;
+}
+
+.chat-preview-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid #DCDFE4;
+  flex-shrink: 0;
+}
+
+.chat-preview-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chat-preview-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-preview-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.chat-preview-remove {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #E5E7EB;
+  background-color: #F7F8FA;
+  color: var(--text-secondary);
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.chat-preview-remove:hover {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+  background-color: #FDF2F2;
+}
+
+/* --- Media Notice --- */
+.chat-media-notice {
+  padding: 8px 14px;
+  background-color: #FDF2F2;
+  border-top: 1px solid #F3C4C6;
+  color: #9E161C;
+  font-size: 11.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.chat-media-notice[hidden] {
+  display: none;
+}
+
+/* --- Live Voice Recording Bar --- */
+.chat-recording-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  background-color: #FFFFFF;
+  border-top: 1px solid #EAECEF;
+  flex-shrink: 0;
+}
+
+.chat-recording-bar[hidden] {
+  display: none;
+}
+
+.voice-cancel-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #E5E7EB;
+  background-color: #F7F8FA;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.voice-cancel-btn:hover {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+  background-color: #FDF2F2;
+}
+
+.recording-status {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background-color: #FDF2F2;
+  border: 1px solid #F5D0D2;
+}
+
+.recording-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--brand-red);
+  animation: recPulse 1s infinite ease-in-out;
+  flex-shrink: 0;
+}
+
+@keyframes recPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+.recording-timer {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-red);
+}
+
+.recording-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+}
+
+.recording-wave span {
+  width: 3px;
+  height: 6px;
+  border-radius: 99px;
+  background-color: var(--brand-red);
+  animation: recWave 0.9s infinite ease-in-out;
+}
+
+.recording-wave span:nth-child(2) { animation-delay: 0.1s; }
+.recording-wave span:nth-child(3) { animation-delay: 0.2s; }
+.recording-wave span:nth-child(4) { animation-delay: 0.3s; }
+.recording-wave span:nth-child(5) { animation-delay: 0.4s; }
+.recording-wave span:nth-child(6) { animation-delay: 0.25s; }
+.recording-wave span:nth-child(7) { animation-delay: 0.15s; }
+.recording-wave span:nth-child(8) { animation-delay: 0.05s; }
+
+@keyframes recWave {
+  0%, 100% { height: 5px; }
+  50% { height: 17px; }
+}
+
+/* --- Bottom Composer Bar (Text + Image + Voice Note) --- */
+.chat-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 11px 14px;
+  background-color: #FFFFFF;
+  border-top: 1px solid #EAECEF;
+  flex-shrink: 0;
+}
+
+.chat-composer[hidden] {
+  display: none;
+}
+
+.composer-tool-btn {
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -1451,11 +1745,53 @@ textarea {
   transition: all 0.16s ease;
 }
 
-.composer-plus-btn:hover,
-.composer-plus-btn.active {
+.composer-tool-btn:hover,
+.composer-tool-btn.active {
   border-color: var(--brand-red);
   color: var(--brand-red);
   background-color: #FDF2F2;
+}
+
+/* --- Full-screen Image Lightbox --- */
+.chat-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background-color: rgba(15, 18, 26, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.chat-lightbox[hidden] {
+  display: none;
+}
+
+.chat-lightbox-img {
+  max-width: 92vw;
+  max-height: 86vh;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.chat-lightbox-close {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chat-lightbox-close:hover {
+  background-color: var(--brand-red);
 }
 
 .composer-input {
@@ -1515,9 +1851,9 @@ textarea {
 @media (max-width: 820px) {
   .chat-app {
     grid-template-columns: minmax(0, 1fr);
-    height: calc(100vh - 205px);
-    min-height: 470px;
-    max-height: 680px;
+    height: calc(100vh - 148px);
+    min-height: 480px;
+    max-height: none;
   }
 
   .chat-sidebar {
@@ -1572,8 +1908,30 @@ textarea {
   }
 
   .chat-composer {
-    padding: 10px 10px;
-    gap: 8px;
+    padding: 9px 8px;
+    gap: 6px;
+  }
+
+  .composer-tool-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .composer-tool-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .composer-send-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .composer-input {
+    height: 36px;
+    min-height: 36px;
+    padding: 7px 11px;
+    font-size: 12.5px;
   }
 }
 
