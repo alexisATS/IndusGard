@@ -786,6 +786,7 @@
       viewLogin.classList.add('active');
       appShell.classList.remove('active');
       appShell.classList.remove('route-assistant');
+      appShell.style.height = '';
       document.body.style.overflow = '';
       const mode = route === 'login' ? 'login' : 'register';
       setAuthMode(mode, false);
@@ -812,6 +813,7 @@
     appShell.classList.add('active');
     appShell.classList.toggle('route-assistant', route === 'assistant');
     document.body.style.overflow = route === 'assistant' ? 'hidden' : '';
+    syncAssistantViewportHeight();
 
     Object.entries(pageSections).forEach(([key, section]) => {
       section.classList.toggle('active', key === route);
@@ -1952,6 +1954,20 @@
       navigate('login');
     });
   });
+
+  function syncAssistantViewportHeight() {
+    if (!appShell) return;
+    if (activeRoute === 'assistant' && window.visualViewport) {
+      appShell.style.height = `${Math.round(window.visualViewport.height)}px`;
+    } else {
+      appShell.style.height = '';
+    }
+  }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncAssistantViewportHeight);
+  }
+  window.addEventListener('resize', syncAssistantViewportHeight);
 
   window.addEventListener('hashchange', syncFromHash);
 
