@@ -390,70 +390,61 @@
       </section>
 
       <!-- =====================================================
-           PAGE 4 : ASSISTANT IA (CHAT PLEIN ÉCRAN SANS EN-TÊTE NI PIED)
+           PAGE 4 : ASSISTANT IA (CHAT UNIQUE PLEIN ÉCRAN FIXE)
            ===================================================== -->
       <section id="view-assistant" class="page-section" aria-labelledby="heading-assistant">
-        <div class="container assistant-container">
-          <div class="assistant-topbar">
-            <div class="assistant-topbar-left">
+        <div id="chat-app" class="chat-fullscreen">
+          <!-- En-tête fixe en haut -->
+          <div class="chat-fixed-header">
+            <div class="chat-fixed-header-inner">
               <button type="button" class="assistant-back-arrow" data-nav="accueil" title="Retour à l'accueil" aria-label="Retour à l'accueil">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <line x1="19" y1="12" x2="5" y2="12"></line>
                   <polyline points="12 19 5 12 12 5"></polyline>
                 </svg>
               </button>
-              <h1 id="heading-assistant" class="assistant-topbar-title">ASSISTANT CONVERSATIONNEL</h1>
+
+              <div class="chat-header-identity">
+                <div class="chat-header-avatar">
+                  <img src="assets/favicon.png" alt="IndusGard" />
+                  <span class="chat-online-dot" aria-hidden="true"></span>
+                </div>
+                <h1 id="heading-assistant" class="chat-header-title">IndusGard <span>IA</span></h1>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zone de discussion unique défilable -->
+          <div class="chat-scroll-stage">
+            <div id="chat-messages" class="chat-messages" aria-live="polite">
+              <div id="chat-empty" class="chat-welcome">
+                <div class="chat-welcome-avatar">
+                  <img src="assets/favicon.png" alt="IndusGard" />
+                </div>
+                <h3 class="chat-welcome-title">Assistant IndusGard</h3>
+                <p class="chat-welcome-text">
+                  Posez vos questions par écrit, par photo ou par note vocale sur les mesures du moteur, les alertes ou la norme EN 50160.
+                </p>
+                <div class="chat-suggestions">
+                  <button type="button" class="chat-chip" data-prompt="Quel est l'état général du moteur ?">État général du moteur</button>
+                  <button type="button" class="chat-chip" data-prompt="Analyse les alertes d'aujourd'hui">Analyser les alertes</button>
+                  <button type="button" class="chat-chip" data-prompt="La tension respecte-t-elle la norme EN 50160 ?">Tension EN 50160</button>
+                  <button type="button" class="chat-chip" data-prompt="Vérifie la température et les vibrations">Température &amp; vibration</button>
+                </div>
+              </div>
             </div>
 
-            <button type="button" id="btn-chat-back" class="assistant-discussions-btn" title="Voir les discussions" aria-label="Voir les discussions">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <button type="button" id="btn-chat-scroll-bottom" class="chat-scroll-bottom-btn" hidden title="Aller en bas" aria-label="Aller aux derniers messages">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <polyline points="19 12 12 19 5 12"></polyline>
               </svg>
-              <span>Discussions</span>
             </button>
           </div>
 
-          <div id="chat-app" class="chat-app mobile-show-thread">
-            <!-- Panneau gauche : Liste des discussions (Chats) -->
-            <aside class="chat-sidebar" aria-label="Liste des discussions">
-              <div class="chat-sidebar-header">
-                <div class="chat-sidebar-title-wrap">
-                  <h2 class="chat-sidebar-title">Discussions</h2>
-                  <span id="chat-count-badge" class="chat-count-badge">0</span>
-                </div>
-                <button type="button" id="btn-new-chat" class="chat-icon-btn chat-icon-btn-accent" title="Nouvelle discussion" aria-label="Nouvelle discussion">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                  </svg>
-                </button>
-              </div>
-
-              <div id="chat-conv-list" class="chat-conv-list" role="list">
-                <!-- Conversations Supabase chargées dynamiquement -->
-              </div>
-            </aside>
-
-            <!-- Panneau droit : Fil de conversation actif -->
-            <div class="chat-thread">
-              <div id="chat-messages" class="chat-messages" aria-live="polite">
-                <div id="chat-empty" class="chat-welcome">
-                  <div class="chat-welcome-avatar">
-                    <img src="assets/favicon.png" alt="IndusGard" />
-                  </div>
-                  <h3 class="chat-welcome-title">Assistant IndusGard</h3>
-                  <p class="chat-welcome-text">
-                    Posez vos questions sur les mesures en direct du moteur, les alertes ou la norme EN 50160.
-                  </p>
-                  <div class="chat-suggestions">
-                    <button type="button" class="chat-chip" data-prompt="Quel est l'état général du moteur ?">État général du moteur</button>
-                    <button type="button" class="chat-chip" data-prompt="Analyse les alertes d'aujourd'hui">Analyser les alertes</button>
-                    <button type="button" class="chat-chip" data-prompt="La tension respecte-t-elle la norme EN 50160 ?">Tension EN 50160</button>
-                    <button type="button" class="chat-chip" data-prompt="Vérifie la température et les vibrations">Température &amp; vibration</button>
-                  </div>
-                </div>
-              </div>
-
+          <!-- Zone de saisie fixe en bas -->
+          <div class="chat-fixed-bottom">
+            <div class="chat-fixed-bottom-inner">
               <div id="chat-quick-bar" class="chat-quick-bar" hidden>
                 <button type="button" class="chat-chip" data-prompt="Quel est le courant actuel ?">Courant RMS</button>
                 <button type="button" class="chat-chip" data-prompt="Quel est l'état de la tension du moteur ?">Tension</button>
