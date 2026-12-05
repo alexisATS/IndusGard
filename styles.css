@@ -383,25 +383,32 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: nowrap;
   gap: 20px;
 }
 
 .brand-link {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 1;
+  min-width: 0;
   text-decoration: none;
 }
 
 .header-logo {
   height: 46px;
   width: auto;
+  max-width: 100%;
   display: block;
+  object-fit: contain;
   user-select: none;
 }
 
 .main-nav {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
   gap: 12px;
 }
 
@@ -416,6 +423,8 @@ textarea {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: all 0.18s ease;
 }
@@ -434,6 +443,7 @@ textarea {
 .nav-logout-btn {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1155,35 +1165,83 @@ textarea {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .header-inner {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 14px 20px;
+    padding: 12px 18px;
+    gap: 12px;
   }
 
-  .brand-link {
-    justify-content: center;
+  .header-logo {
+    height: 36px;
   }
 
   .main-nav {
-    justify-content: center;
-    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .nav-btn {
-    padding: 0 16px;
-    height: 40px;
-    font-size: 11.5px;
+    height: 38px;
+    padding: 0 14px;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  .nav-logout-btn {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (max-width: 720px) {
+  .header-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    padding: 10px 10px;
+    gap: 8px;
+  }
+
+  .brand-link {
+    justify-content: flex-start;
+  }
+
+  .header-logo {
+    height: 22px;
+  }
+
+  .main-nav {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .nav-btn {
+    padding: 0 8px;
+    height: 30px;
+    border-radius: 7px;
+    font-size: 9.5px;
+    letter-spacing: 0.03em;
+  }
+
+  .nav-logout-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+  }
+
+  .nav-logout-btn svg {
+    width: 13px;
+    height: 13px;
   }
 
   .container {
-    padding: 22px 18px 0;
+    padding: 20px 14px 0;
   }
 
   .footer-wrap,
   .login-footer-zone {
-    padding: 28px 18px 22px;
+    padding: 26px 14px 20px;
   }
 
   .metrics-grid,
@@ -1194,7 +1252,7 @@ textarea {
   .motor-specs-card {
     flex-direction: column;
     align-items: flex-start;
-    padding: 20px 24px;
+    padding: 20px 22px;
   }
 
   .table-card {
@@ -1205,11 +1263,61 @@ textarea {
     min-width: 560px;
   }
 
+  .curve-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+
+  .curve-tab {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
   .chart-card {
-    padding: 20px 18px 18px;
+    padding: 20px 16px 18px;
   }
 
   .chart-card-header {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 389px) {
+  .header-inner {
+    padding: 9px 8px;
+    gap: 5px;
+  }
+
+  .header-logo {
+    height: 19px;
+  }
+
+  .main-nav {
+    gap: 4px;
+  }
+
+  .nav-btn {
+    padding: 0 6px;
+    height: 28px;
+    border-radius: 6px;
+    font-size: 8.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .nav-logout-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+  }
+
+  .nav-logout-btn svg {
+    width: 12px;
+    height: 12px;
   }
 }
