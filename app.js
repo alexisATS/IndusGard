@@ -81,11 +81,20 @@
   const chartUnit = document.getElementById('chart-unit');
   const chartSvg = document.getElementById('live-chart-svg');
 
-  // Assistant elements
+  // Assistant elements (Messenger Chat UI)
+  const chatApp = document.getElementById('chat-app');
+  const chatConvList = document.getElementById('chat-conv-list');
+  const chatCountBadge = document.getElementById('chat-count-badge');
+  const chatThreadTitle = document.getElementById('chat-thread-title');
   const chatMessages = document.getElementById('chat-messages');
   const chatEmpty = document.getElementById('chat-empty');
   const chatForm = document.getElementById('chat-form');
   const chatInput = document.getElementById('chat-input');
+  const chatQuickBar = document.getElementById('chat-quick-bar');
+  const btnNewChat = document.getElementById('btn-new-chat');
+  const btnNewChatHeader = document.getElementById('btn-new-chat-header');
+  const btnChatBack = document.getElementById('btn-chat-back');
+  const btnComposerPlus = document.getElementById('btn-composer-plus');
 
   // --- Application State ---
   const state = {
@@ -94,7 +103,9 @@
     alerts: [],
     dailySummary: null,
     ragDocs: [],
+    conversations: [],
     conversationId: null,
+    lastRenderedDateKey: null,
     realtimeStarted: false,
     lastRealtimePushAt: 0,
     supabaseLoaded: false,
@@ -417,33 +428,199 @@
     }
   }
 
-  async function loadLatestConversation(machineId) {
-    if (!sb || !machineId) return;
-    const { data: conv, error: convErr } = await sb
-      .from('conversations_ia')
-      .select('id')
-      .eq('machine_id', machineId)
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+  function formatShortChatTime(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return '';
+    const now = new Date();
+    const isSameDay =
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate();
+    if (isSameDay) {
+      return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+  }
 
-    if (convErr || !conv) return;
-    state.conversationId = conv.id;
+  function formatBubbleTime(isoStr) {
+    const d = isoStr ? new Date(isoStr) : new Date();
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+  function formatDateDividerLabel(isoStr) {
+    const d = isoStr ? new Date(isoStr) : new Date();
+    if (Number.isNaN(d.getTime())) return "Aujourd'hui";
+    const now = new Date();
+    const dayStart = (dt) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+    const diffDays = Math.round((dayStart(now) - dayStart(d)) / 86400000);
+    if (diffDays === 0) return "Aujourd'hui";
+    if (diffDays === 1) return 'Hier';
+    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  function setChatMobileMode(mode) {
+    if (!chatApp) return;
+    chatApp.classList.toggle('mobile-show-list', mode === 'list');
+    chatApp.classList.toggle('mobile-show-thread', mode !== 'list');
+  }
+
+  function renderConversationList() {
+    if (!chatConvList) return;
+    if (chatCountBadge) {
+      chatCountBadge.textContent = String(state.conversations.length);
+    }
+
+    chatConvList.innerHTML = '';
+    if (state.conversations.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'chat-conv-empty';
+      empty.textContent = 'Aucune discussion enregistrée. Démarrez un diagnostic dans le fil !';
+      chatConvList.appendChild(empty);
+      return;
+    }
+
+    state.conversations.forEach((conv) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `chat-conv-item${conv.id === state.conversationId ? ' active' : ''}`;
+      btn.setAttribute('role', 'listitem');
+
+      const avatar = document.createElement('div');
+      avatar.className = 'chat-conv-avatar';
+      const img = document.createElement('img');
+      img.src = 'assets/favicon.png';
+      img.alt = 'IndusGard';
+      avatar.appendChild(img);
+
+      const body = document.createElement('div');
+      body.className = 'chat-conv-body';
+
+      const top = document.createElement('div');
+      top.className = 'chat-conv-top';
+
+      const name = document.createElement('span');
+      name.className = 'chat-conv-name';
+      name.textContent = conv.titre || 'Diagnostic IndusGard';
+
+      const time = document.createElement('span');
+      time.className = 'chat-conv-time';
+      time.textContent = formatShortChatTime(conv.updated_at || conv.created_at);
+
+      top.appendChild(name);
+      top.appendChild(time);
+
+      const preview = document.createElement('div');
+      preview.className = 'chat-conv-preview';
+      preview.textContent = conv.lastPreview || 'Session de maintenance prédictive';
+
+      body.appendChild(top);
+      body.appendChild(preview);
+      btn.appendChild(avatar);
+      btn.appendChild(body);
+
+      btn.addEventListener('click', () => {
+        openConversation(conv.id, conv.titre);
+        setChatMobileMode('thread');
+      });
+
+      chatConvList.appendChild(btn);
+    });
+  }
+
+  function clearThreadMessages(showWelcome) {
+    if (!chatMessages) return;
+    chatMessages.querySelectorAll('.chat-row, .chat-date-divider').forEach((n) => n.remove());
+    state.lastRenderedDateKey = null;
+    if (chatEmpty) {
+      chatEmpty.style.display = showWelcome ? 'flex' : 'none';
+    }
+  }
+
+  function startNewConversation(focusInput = true) {
+    state.conversationId = null;
+    if (chatThreadTitle) {
+      chatThreadTitle.textContent = 'Assistant IndusGard';
+    }
+    clearThreadMessages(true);
+    renderConversationList();
+    setChatMobileMode('thread');
+    if (focusInput && chatInput) {
+      chatInput.focus();
+    }
+  }
+
+  async function openConversation(convId, title) {
+    if (!sb || !convId) return;
+    state.conversationId = convId;
+    if (chatThreadTitle) {
+      chatThreadTitle.textContent = title || 'Assistant IndusGard';
+    }
+    renderConversationList();
 
     const { data: msgs, error: msgErr } = await sb
       .from('messages_ia')
-      .select('emetteur, contenu, created_at')
-      .eq('conversation_id', conv.id)
+      .select('emetteur, contenu, sources_rag, created_at')
+      .eq('conversation_id', convId)
       .order('created_at', { ascending: true })
-      .limit(50);
+      .limit(100);
 
-    if (msgErr || !msgs || msgs.length === 0) return;
+    if (msgErr || !msgs || msgs.length === 0) {
+      clearThreadMessages(true);
+      return;
+    }
 
-    // Clear current bubbles (keep empty placeholder hidden)
-    chatMessages.querySelectorAll('.chat-msg').forEach((node) => node.remove());
+    clearThreadMessages(false);
     msgs.forEach((m) => {
-      appendChatMessage(m.emetteur === 'technicien' ? 'user' : 'ai', m.contenu);
+      const sources = Array.isArray(m.sources_rag) ? m.sources_rag : [];
+      appendChatMessage(m.emetteur === 'technicien' ? 'user' : 'ai', m.contenu, {
+        timestamp: m.created_at,
+        sources,
+      });
     });
+  }
+
+  async function loadLatestConversation(machineId) {
+    if (!sb || !machineId) return;
+    const { data: convs, error: convErr } = await sb
+      .from('conversations_ia')
+      .select('id, titre, created_at, updated_at')
+      .eq('machine_id', machineId)
+      .order('updated_at', { ascending: false })
+      .limit(25);
+
+    if (convErr || !convs || convs.length === 0) {
+      state.conversations = [];
+      renderConversationList();
+      return;
+    }
+
+    // Fetch latest message preview for each conversation
+    const ids = convs.map((c) => c.id);
+    const { data: recentMsgs } = await sb
+      .from('messages_ia')
+      .select('conversation_id, contenu, created_at')
+      .in('conversation_id', ids)
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    const previewMap = {};
+    if (Array.isArray(recentMsgs)) {
+      recentMsgs.forEach((m) => {
+        if (!previewMap[m.conversation_id]) {
+          previewMap[m.conversation_id] = m.contenu;
+        }
+      });
+    }
+
+    state.conversations = convs.map((c) => ({
+      ...c,
+      lastPreview: previewMap[c.id] || 'Session de diagnostic IndusGard',
+    }));
+
+    renderConversationList();
+    await openConversation(state.conversations[0].id, state.conversations[0].titre);
   }
 
   function subscribeRealtime(machineId) {
@@ -776,81 +953,127 @@
     const en50160Doc = state.ragDocs.find((d) => d.categorie === 'norme_en50160');
     const procDoc = state.ragDocs.find((d) => d.categorie === 'procedure_maintenance');
 
-    if (q.includes('courant') || q.includes('amp') || q.includes('surcharge')) {
+    if (/^(bonjour|bonsoir|salut|hello|coucou|cc|hi)\b/.test(q.trim())) {
+      const prenom = state.technicien?.nom_complet ? ` ${state.technicien.nom_complet}` : '';
+      return {
+        text: `Bonjour${prenom} ! Je suis l'assistant de maintenance prédictive IndusGard. Le moteur ${state.machine?.code_machine || 'MOT-TRI-001'} tourne actuellement à ${cur} A, ${ten} V, ${tmp} °C et ${vib} g. Sur quel paramètre ou quelle alerte souhaitez-vous un diagnostic ?`,
+        sources: [],
+      };
+    }
+    if (q.includes('merci') || q.includes('super') || q.includes('parfait')) {
+      return {
+        text: `Avec plaisir ! Je reste en veille temps réel sur les capteurs du moteur. N'hésitez pas si une nouvelle alerte apparaît ou si vous souhaitez vérifier une procédure.`,
+        sources: [],
+      };
+    }
+    if (q.includes('courant') || q.includes('amp') || q.includes('surcharge') || q.includes('sct')) {
       if (procDoc) matchedSources.push(procDoc.titre);
       return {
-        text: `Le courant efficace (RMS) mesuré actuellement sur le moteur asynchrone triphasé est de ${cur} A (capteurs SCT-013-000). Ce niveau reste dans la plage nominale de fonctionnement. En cas de dépassement durable (> 4,5 A), vérifiez la charge mécanique sur l'arbre, le serrage des bornes et l'équilibrage des trois phases.`,
+        text: `Le courant efficace (RMS) mesuré sur le moteur asynchrone triphasé est actuellement de ${cur} A via les 3 capteurs SCT-013-000. Ce niveau reste conforme au courant nominal (${formatSpecNumber(state.machine?.courant_nominal_a ?? 3.1)} A). En cas de dépassement prolongé (> 4,5 A), contrôlez la charge mécanique sur l'arbre, le serrage des bornes et l'équilibrage des phases L1/L2/L3.`,
         sources: matchedSources,
       };
     }
-    if (q.includes('tension') || q.includes('volt') || q.includes('50160')) {
+    if (q.includes('tension') || q.includes('volt') || q.includes('50160') || q.includes('zmpt')) {
       if (en50160Doc) matchedSources.push(en50160Doc.titre);
-      const extra = en50160Doc ? ` (${en50160Doc.titre})` : '';
       return {
-        text: `La tension efficace mesurée par les capteurs ZMPT101B est actuellement de ${ten} V. Conformément à la norme EN 50160${extra}, la tolérance nominale sur un réseau 230 V / 50 Hz est de ±10 % (207 V à 253 V). La qualité d'alimentation est conforme.`,
+        text: `La tension efficace relevée par les modules ZMPT101B est actuellement de ${ten} V (réseau 230/400 V — 50 Hz). Selon la norme EN 50160 (±10 %, soit 207 V à 253 V), l'alimentation électrique du moteur est dans la plage conforme.`,
         sources: matchedSources,
       };
     }
-    if (q.includes('temp') || q.includes('chaud') || q.includes('chauff')) {
+    if ((q.includes('temp') || q.includes('chaud') || q.includes('chauff')) && (q.includes('vibrat') || q.includes('roulement') || q.includes('balourd'))) {
       if (procDoc) matchedSources.push(procDoc.titre);
       return {
-        text: `La température du stator relevée par la sonde étanche DS18B20 est de ${tmp} °C. Aucun échauffement critique n'est détecté. Au-delà de 75 °C, contrôlez le ventilateur, les ailettes de refroidissement et l'état du bobinage.`,
+        text: `Bilan thermique et mécanique en direct : la température statorique (DS18B20) est de ${tmp} °C (seuil critique > 75 °C) et le niveau vibratoire (ADXL345) est de ${vib} g (seuil d'alerte > 0,25 g). Les deux indicateurs sont actuellement stables.`,
         sources: matchedSources,
       };
     }
-    if (q.includes('vibrat') || q.includes('balourd') || q.includes('roulement')) {
+    if (q.includes('temp') || q.includes('chaud') || q.includes('chauff') || q.includes('ds18b20')) {
       if (procDoc) matchedSources.push(procDoc.titre);
       return {
-        text: `Le niveau vibratoire mesuré par l'accéléromètre ADXL345 est de ${vib} g, indiquant un fonctionnement mécanique stable. Une élévation au-delà de 0,25 g signale généralement un balourd, un désalignement ou une usure de roulement.`,
+        text: `La température du moteur mesurée par la sonde étanche DS18B20 est de ${tmp} °C. Aucun échauffement critique n'est détecté. Si la température dépasse 65 °C en avertissement ou 75 °C en alarme, vérifiez le ventilateur, les ailettes de refroidissement et l'isolement du bobinage.`,
         sources: matchedSources,
       };
     }
-    if (q.includes('alerte') || q.includes('risque') || q.includes('bilan') || q.includes('panne')) {
+    if (q.includes('vibrat') || q.includes('balourd') || q.includes('roulement') || q.includes('adxl')) {
+      if (procDoc) matchedSources.push(procDoc.titre);
+      return {
+        text: `Le niveau vibratoire mesuré par l'accéléromètre ADXL345 est de ${vib} g, ce qui reflète un fonctionnement mécanique sain. Une hausse durable au-delà de 0,25 g indique généralement un balourd, un défaut d'alignement ou une usure des roulements.`,
+        sources: matchedSources,
+      };
+    }
+    if (q.includes('alerte') || q.includes('risque') || q.includes('bilan') || q.includes('panne') || q.includes('défaut')) {
       const s = state.dailySummary;
+      const latestHigh = state.alerts.find((a) => a.niveau_risque === 'ÉLEVÉ');
+      const highNote = latestHigh
+        ? ` L'alerte prioritaire est : « ${latestHigh.probleme_signale} ».`
+        : '';
       if (s) {
         return {
-          text: `Le bilan journalier Supabase indique ${s.total} événement(s) : ${s.faible} FAIBLE, ${s.moyen} MOYEN et ${s.eleve} ÉLEVÉ. Consultez l'onglet ALERTES pour examiner le détail horodaté et prioriser le contrôle du risque ÉLEVÉ.`,
+          text: `Le bilan journalier indique ${s.total} événement(s) : ${s.faible} FAIBLE, ${s.moyen} MOYEN et ${s.eleve} ÉLEVÉ.${highNote} Vérifiez d'abord l'événement ÉLEVÉ dans l'onglet ALERTES avant de relancer à pleine charge.`,
           sources: ['bilan_journalier_alertes'],
         };
       }
       return {
-        text: `Le bilan journalier fait état de 5 événements (2 FAIBLE, 2 MOYEN, 1 ÉLEVÉ). Consultez l'onglet ALERTES pour l'horodatage complet.`,
+        text: `Le bilan journalier recense 5 événements (2 FAIBLE, 2 MOYEN, 1 ÉLEVÉ).${highNote} Consultez l'onglet ALERTES pour l'horodatage complet.`,
         sources: ['alertes'],
       };
     }
+    if (q.includes('esp32') || q.includes('arduino') || q.includes('mqtt') || q.includes('capteur') || q.includes('relais')) {
+      return {
+        text: `Architecture IndusGard active : nœud Edge ESP32 DevKit WROOM-32 (calcul RMS local, 2× ADS1115 16 bits, horloge RTC DS3231, relais de coupure 5 V) communiquant en MQTT (1 Hz) avec le serveur central Arduino UNO Q (4 Go RAM, 32 Go eMMC, secouru par onduleur UPS).`,
+        sources: ['Architecture IndusGard'],
+      };
+    }
     return {
-      text: `État en direct du moteur (${state.machine?.code_machine || 'MOT-TRI-001'}) — Courant : ${cur} A · Tension : ${ten} V · Température : ${tmp} °C · Vibration : ${vib} g. Posez une question sur un paramètre (courant, tension, température, vibration) ou sur les alertes pour obtenir un diagnostic ciblé.`,
+      text: `État en direct du moteur ${state.machine?.code_machine || 'MOT-TRI-001'} (${formatSpecNumber(state.machine?.puissance_nominale_w ?? 1500)} W) — Courant : ${cur} A · Tension : ${ten} V · Température : ${tmp} °C · Vibration : ${vib} g. Tous les paramètres sont actuellement dans les plages nominales.`,
       sources: state.ragDocs.map((d) => d.titre),
     };
   }
 
-  async function ensureConversation() {
+  function makeConversationTitle(firstText) {
+    const clean = String(firstText || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return 'Session de diagnostic';
+    return clean.length > 40 ? `${clean.slice(0, 39)}…` : clean;
+  }
+
+  async function ensureConversation(firstText) {
     if (!sb) return null;
     if (state.conversationId) return state.conversationId;
 
+    const title = makeConversationTitle(firstText);
     const { data, error } = await sb
       .from('conversations_ia')
       .insert({
         technicien_id: state.technicien?.id || null,
         machine_id: state.machine?.id || null,
-        titre: 'Session de diagnostic IndusGard',
+        titre: title,
       })
-      .select('id')
+      .select('id, titre, created_at, updated_at')
       .single();
 
     if (error) {
       console.warn('[IndusGard] Impossible de créer la conversation:', error.message);
       return null;
     }
+
     state.conversationId = data.id;
+    if (chatThreadTitle) {
+      chatThreadTitle.textContent = data.titre;
+    }
+    state.conversations.unshift({
+      ...data,
+      lastPreview: firstText,
+    });
+    renderConversationList();
     return data.id;
   }
 
   async function persistMessage(emetteur, contenu, meta = {}) {
     if (!sb) return;
-    const convId = await ensureConversation();
+    const convId = await ensureConversation(contenu);
     if (!convId) return;
 
+    const nowIso = new Date().toISOString();
     const { error } = await sb.from('messages_ia').insert({
       conversation_id: convId,
       emetteur,
@@ -862,27 +1085,152 @@
 
     if (error) {
       console.warn('[IndusGard] Erreur sauvegarde message IA:', error.message);
+      return;
     }
+
+    // Update conversation preview and timestamp in sidebar & DB
+    const idx = state.conversations.findIndex((c) => c.id === convId);
+    if (idx !== -1) {
+      const conv = state.conversations.splice(idx, 1)[0];
+      conv.lastPreview = contenu;
+      conv.updated_at = nowIso;
+      state.conversations.unshift(conv);
+      renderConversationList();
+    }
+
+    sb.from('conversations_ia')
+      .update({ updated_at: nowIso })
+      .eq('id', convId)
+      .then(() => {});
   }
 
-  function appendChatMessage(role, text) {
+  function showTypingIndicator() {
+    removeTypingIndicator();
+    if (!chatMessages) return;
+    if (chatEmpty) chatEmpty.style.display = 'none';
+
+    const row = document.createElement('div');
+    row.id = 'chat-typing-row';
+    row.className = 'chat-row chat-row-ai';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'chat-bubble-avatar';
+    const img = document.createElement('img');
+    img.src = 'assets/favicon.png';
+    img.alt = 'IndusGard';
+    avatar.appendChild(img);
+
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble chat-bubble-ai';
+    bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+
+    row.appendChild(avatar);
+    row.appendChild(bubble);
+    chatMessages.appendChild(row);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function removeTypingIndicator() {
+    const existing = document.getElementById('chat-typing-row');
+    if (existing) existing.remove();
+  }
+
+  function appendChatMessage(role, text, opts = {}) {
+    if (!chatMessages) return;
     if (chatEmpty) {
       chatEmpty.style.display = 'none';
     }
-    const bubble = document.createElement('div');
-    bubble.className = `chat-msg ${role === 'user' ? 'chat-msg-user' : 'chat-msg-ai'}`;
 
-    const meta = document.createElement('span');
-    meta.className = 'chat-msg-meta';
-    meta.textContent = role === 'user' ? 'Technicien' : 'Assistant IndusGard';
+    const ts = opts.timestamp || new Date().toISOString();
+    const dateLabel = formatDateDividerLabel(ts);
+    if (state.lastRenderedDateKey !== dateLabel) {
+      state.lastRenderedDateKey = dateLabel;
+      const divider = document.createElement('div');
+      divider.className = 'chat-date-divider';
+      divider.textContent = dateLabel;
+      chatMessages.appendChild(divider);
+    }
+
+    const isUser = role === 'user';
+    const row = document.createElement('div');
+    row.className = `chat-row ${isUser ? 'chat-row-user' : 'chat-row-ai'}`;
+
+    if (!isUser) {
+      const avatar = document.createElement('div');
+      avatar.className = 'chat-bubble-avatar';
+      const img = document.createElement('img');
+      img.src = 'assets/favicon.png';
+      img.alt = 'IndusGard IA';
+      avatar.appendChild(img);
+      row.appendChild(avatar);
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = `chat-bubble ${isUser ? 'chat-bubble-user' : 'chat-bubble-ai'}`;
 
     const body = document.createElement('div');
     body.textContent = text;
-
-    bubble.appendChild(meta);
     bubble.appendChild(body);
-    chatMessages.appendChild(bubble);
+
+    if (!isUser && Array.isArray(opts.sources) && opts.sources.length > 0) {
+      const srcWrap = document.createElement('div');
+      srcWrap.className = 'chat-bubble-sources';
+      opts.sources.slice(0, 3).forEach((s) => {
+        const tag = document.createElement('span');
+        tag.className = 'chat-source-tag';
+        tag.textContent = s;
+        srcWrap.appendChild(tag);
+      });
+      bubble.appendChild(srcWrap);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'chat-bubble-footer';
+    footer.textContent = isUser ? `${formatBubbleTime(ts)} ✓✓` : formatBubbleTime(ts);
+    bubble.appendChild(footer);
+
+    row.appendChild(bubble);
+    chatMessages.appendChild(row);
     chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function resizeChatInput() {
+    if (!chatInput) return;
+    chatInput.style.height = 'auto';
+    chatInput.style.height = `${Math.min(chatInput.scrollHeight, 108)}px`;
+  }
+
+  async function sendChatText(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) return;
+
+    if (chatQuickBar) {
+      chatQuickBar.hidden = true;
+    }
+    if (btnComposerPlus) {
+      btnComposerPlus.classList.remove('active');
+    }
+
+    const t0 = performance.now();
+    appendChatMessage('user', text);
+    if (chatInput) {
+      chatInput.value = '';
+      resizeChatInput();
+    }
+
+    showTypingIndicator();
+    await persistMessage('technicien', text);
+
+    window.setTimeout(async () => {
+      removeTypingIndicator();
+      const reply = generateAssistantReply(text);
+      const elapsed = Math.round(performance.now() - t0);
+      appendChatMessage('ai', reply.text, { sources: reply.sources });
+      await persistMessage('assistant', reply.text, {
+        temps_reponse_ms: elapsed,
+        sources_rag: reply.sources,
+      });
+    }, 420);
   }
 
   // --- Event Listeners ---
@@ -1080,24 +1428,10 @@
   if (chatForm && chatInput) {
     chatForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const text = chatInput.value.trim();
-      if (!text) return;
-
-      const t0 = performance.now();
-      appendChatMessage('user', text);
-      chatInput.value = '';
-      persistMessage('technicien', text);
-
-      window.setTimeout(() => {
-        const reply = generateAssistantReply(text);
-        const elapsed = Math.round(performance.now() - t0);
-        appendChatMessage('ai', reply.text);
-        persistMessage('assistant', reply.text, {
-          temps_reponse_ms: elapsed,
-          sources_rag: reply.sources,
-        });
-      }, 260);
+      sendChatText(chatInput.value);
     });
+
+    chatInput.addEventListener('input', resizeChatInput);
 
     chatInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -1106,6 +1440,29 @@
       }
     });
   }
+
+  if (btnNewChat) {
+    btnNewChat.addEventListener('click', () => startNewConversation(true));
+  }
+  if (btnNewChatHeader) {
+    btnNewChatHeader.addEventListener('click', () => startNewConversation(true));
+  }
+  if (btnChatBack) {
+    btnChatBack.addEventListener('click', () => setChatMobileMode('list'));
+  }
+  if (btnComposerPlus && chatQuickBar) {
+    btnComposerPlus.addEventListener('click', () => {
+      const willShow = chatQuickBar.hidden;
+      chatQuickBar.hidden = !willShow;
+      btnComposerPlus.classList.toggle('active', willShow);
+    });
+  }
+
+  document.querySelectorAll('.chat-chip[data-prompt]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      sendChatText(chip.dataset.prompt);
+    });
+  });
 
   document.querySelectorAll('#app-shell .site-footer').forEach((footer) => {
     footer.addEventListener('dblclick', () => {
