@@ -390,7 +390,7 @@
       </section>
 
       <!-- =====================================================
-           PAGE 4 : ASSISTANT IA
+           PAGE 4 : ASSISTANT IA (CHAT MESSENGER TEMPS RÉEL)
            ===================================================== -->
       <section id="view-assistant" class="page-section" aria-labelledby="heading-assistant">
         <div class="container">
@@ -399,24 +399,109 @@
             <div class="section-divider"></div>
           </div>
 
-          <div id="chat-messages" class="chat-box">
-            <div id="chat-empty" class="chat-empty">
-              Aucune conversation pour le moment.
+          <div id="chat-app" class="chat-app mobile-show-thread">
+            <!-- Panneau gauche : Liste des discussions (Chats) -->
+            <aside class="chat-sidebar" aria-label="Liste des discussions">
+              <div class="chat-sidebar-header">
+                <div class="chat-sidebar-title-wrap">
+                  <h2 class="chat-sidebar-title">Discussions</h2>
+                  <span id="chat-count-badge" class="chat-count-badge">0</span>
+                </div>
+                <button type="button" id="btn-new-chat" class="chat-icon-btn chat-icon-btn-accent" title="Nouvelle discussion" aria-label="Nouvelle discussion">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+              </div>
+
+              <div id="chat-conv-list" class="chat-conv-list" role="list">
+                <!-- Conversations Supabase chargées dynamiquement -->
+              </div>
+            </aside>
+
+            <!-- Panneau droit : Fil de conversation actif -->
+            <div class="chat-thread">
+              <div class="chat-thread-header">
+                <div class="chat-thread-left">
+                  <button type="button" id="btn-chat-back" class="chat-back-btn" title="Retour aux discussions" aria-label="Retour aux discussions">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                  </button>
+
+                  <div class="chat-avatar-wrap">
+                    <img src="assets/favicon.png" alt="IndusGard IA" class="chat-avatar-img" />
+                    <span class="chat-online-dot" aria-hidden="true"></span>
+                  </div>
+
+                  <div class="chat-thread-info">
+                    <div id="chat-thread-title" class="chat-thread-name">Assistant IndusGard</div>
+                    <div class="chat-thread-status">En ligne &middot; Maintenance prédictive IA</div>
+                  </div>
+                </div>
+
+                <div class="chat-thread-actions">
+                  <button type="button" id="btn-new-chat-header" class="chat-icon-btn" title="Nouvelle discussion" aria-label="Nouvelle discussion">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div id="chat-messages" class="chat-messages" aria-live="polite">
+                <div id="chat-empty" class="chat-welcome">
+                  <div class="chat-welcome-avatar">
+                    <img src="assets/favicon.png" alt="IndusGard" />
+                  </div>
+                  <h3 class="chat-welcome-title">Assistant IndusGard</h3>
+                  <p class="chat-welcome-text">
+                    Posez vos questions sur les mesures en direct du moteur, les alertes ou la norme EN 50160.
+                  </p>
+                  <div class="chat-suggestions">
+                    <button type="button" class="chat-chip" data-prompt="Quel est l'état général du moteur ?">État général du moteur</button>
+                    <button type="button" class="chat-chip" data-prompt="Analyse les alertes d'aujourd'hui">Analyser les alertes</button>
+                    <button type="button" class="chat-chip" data-prompt="La tension respecte-t-elle la norme EN 50160 ?">Tension EN 50160</button>
+                    <button type="button" class="chat-chip" data-prompt="Vérifie la température et les vibrations">Température &amp; vibration</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="chat-quick-bar" class="chat-quick-bar" hidden>
+                <button type="button" class="chat-chip" data-prompt="Quel est le courant actuel ?">Courant RMS</button>
+                <button type="button" class="chat-chip" data-prompt="Quel est l'état de la tension du moteur ?">Tension</button>
+                <button type="button" class="chat-chip" data-prompt="Y a-t-il une surchauffe moteur ?">Température</button>
+                <button type="button" class="chat-chip" data-prompt="Analyse vibratoire ADXL345">Vibrations</button>
+                <button type="button" class="chat-chip" data-prompt="Fais le bilan des alertes">Bilan alertes</button>
+              </div>
+
+              <form id="chat-form" class="chat-composer">
+                <button type="button" id="btn-composer-plus" class="composer-plus-btn" title="Suggestions rapides" aria-label="Suggestions rapides">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+
+                <textarea
+                  id="chat-input"
+                  class="composer-input"
+                  rows="1"
+                  placeholder="Écrire un message à votre assistant..."
+                  aria-label="Votre message"
+                ></textarea>
+
+                <button type="submit" id="btn-chat-send" class="composer-send-btn" title="Envoyer" aria-label="Envoyer le message">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </button>
+              </form>
             </div>
           </div>
-
-          <form id="chat-form" class="chat-form">
-            <textarea
-              id="chat-input"
-              class="chat-textarea"
-              placeholder="Posez une question à votre assistant..."
-              aria-label="Votre question"
-            ></textarea>
-
-            <div class="chat-actions">
-              <button type="submit" class="btn-primary btn-send">ENVOYER</button>
-            </div>
-          </form>
         </div>
       </section>
 
