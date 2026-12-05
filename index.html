@@ -477,11 +477,57 @@
                 <button type="button" class="chat-chip" data-prompt="Fais le bilan des alertes">Bilan alertes</button>
               </div>
 
+              <!-- Aperçu d'image jointe avant envoi -->
+              <div id="chat-attachment-preview" class="chat-attachment-preview" hidden>
+                <img id="chat-preview-thumb" class="chat-preview-thumb" src="" alt="Aperçu de l'image" />
+                <div class="chat-preview-info">
+                  <span id="chat-preview-name" class="chat-preview-name">Image sélectionnée</span>
+                  <span class="chat-preview-sub">Prête à envoyer à l'assistant</span>
+                </div>
+                <button type="button" id="btn-remove-attachment" class="chat-preview-remove" title="Retirer l'image" aria-label="Retirer l'image">&times;</button>
+              </div>
+
+              <!-- Alerte discrète micro / média -->
+              <div id="chat-media-notice" class="chat-media-notice" hidden role="status"></div>
+
+              <!-- Barre d'enregistrement de note vocale -->
+              <div id="chat-recording-bar" class="chat-recording-bar" hidden>
+                <button type="button" id="btn-voice-cancel" class="voice-cancel-btn" title="Annuler l'enregistrement" aria-label="Annuler l'enregistrement">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+                <div class="recording-status">
+                  <span class="recording-dot" aria-hidden="true"></span>
+                  <span id="recording-timer" class="recording-timer">0:00</span>
+                  <div class="recording-wave" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+                <button type="button" id="btn-voice-send" class="composer-send-btn" title="Envoyer la note vocale" aria-label="Envoyer la note vocale">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </button>
+              </div>
+
               <form id="chat-form" class="chat-composer">
-                <button type="button" id="btn-composer-plus" class="composer-plus-btn" title="Suggestions rapides" aria-label="Suggestions rapides">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <input type="file" id="chat-image-input" accept="image/*" hidden />
+
+                <button type="button" id="btn-composer-plus" class="composer-tool-btn" title="Suggestions rapides" aria-label="Suggestions rapides">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
                     <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+
+                <button type="button" id="btn-chat-image" class="composer-tool-btn" title="Ajouter une image" aria-label="Ajouter une image">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
                   </svg>
                 </button>
 
@@ -493,6 +539,15 @@
                   aria-label="Votre message"
                 ></textarea>
 
+                <button type="button" id="btn-voice-record" class="composer-tool-btn composer-mic-btn" title="Envoyer une note vocale" aria-label="Enregistrer une note vocale">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                    <line x1="8" y1="23" x2="16" y2="23"></line>
+                  </svg>
+                </button>
+
                 <button type="submit" id="btn-chat-send" class="composer-send-btn" title="Envoyer" aria-label="Envoyer le message">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="22" y1="2" x2="11" y2="13"></line>
@@ -502,6 +557,12 @@
               </form>
             </div>
           </div>
+        </div>
+
+        <!-- Lightbox aperçu image plein écran -->
+        <div id="chat-lightbox" class="chat-lightbox" hidden role="dialog" aria-modal="true" aria-label="Aperçu de l'image">
+          <button type="button" id="chat-lightbox-close" class="chat-lightbox-close" aria-label="Fermer">&times;</button>
+          <img id="chat-lightbox-img" class="chat-lightbox-img" src="" alt="Image agrandie" />
         </div>
       </section>
 
