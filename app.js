@@ -953,7 +953,12 @@
     const en50160Doc = state.ragDocs.find((d) => d.categorie === 'norme_en50160');
     const procDoc = state.ragDocs.find((d) => d.categorie === 'procedure_maintenance');
 
-    if (/^(bonjour|bonsoir|salut|hello|coucou|cc|hi)\b/.test(q.trim())) {
+    const hasSpecificTopic =
+      /(courant|amp|surcharge|sct|tension|volt|50160|zmpt|temp|chaud|chauff|ds18b20|vibrat|balourd|roulement|adxl|alerte|risque|bilan|panne|défaut|esp32|arduino|mqtt|capteur|relais|moteur|état|etat)/.test(
+        q
+      );
+
+    if (!hasSpecificTopic && /^(bonjour|bonsoir|salut|hello|coucou|cc|hi)\b/.test(q.trim())) {
       const prenom = state.technicien?.nom_complet ? ` ${state.technicien.nom_complet}` : '';
       return {
         text: `Bonjour${prenom} ! Je suis l'assistant de maintenance prédictive IndusGard. Le moteur ${state.machine?.code_machine || 'MOT-TRI-001'} tourne actuellement à ${cur} A, ${ten} V, ${tmp} °C et ${vib} g. Sur quel paramètre ou quelle alerte souhaitez-vous un diagnostic ?`,
