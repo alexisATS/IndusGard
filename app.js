@@ -110,6 +110,7 @@
   const chatLightbox = document.getElementById('chat-lightbox');
   const chatLightboxImg = document.getElementById('chat-lightbox-img');
   const chatLightboxClose = document.getElementById('chat-lightbox-close');
+  const btnChatScrollBottom = document.getElementById('btn-chat-scroll-bottom');
 
   // --- Application State ---
   const state = {
@@ -614,46 +615,30 @@
     });
   }
 
+  function updateScrollBottomBtn() {
+    if (!chatMessages || !btnChatScrollBottom) return;
+    const distFromBottom =
+      chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight;
+    btnChatScrollBottom.hidden = distFromBottom < 120;
+  }
+
   async function loadLatestConversation(machineId) {
     if (!sb || !machineId) return;
-    const { data: convs, error: convErr } = await sb
+    const { data: conv, error: convErr } = await sb
       .from('conversations_ia')
       .select('id, titre, created_at, updated_at')
       .eq('machine_id', machineId)
       .order('updated_at', { ascending: false })
-      .limit(25);
+      .limit(1)
+      .maybeSingle();
 
-    if (convErr || !convs || convs.length === 0) {
-      state.conversations = [];
-      renderConversationList();
+    if (convErr || !conv) {
+      state.conversationId = null;
       return;
     }
 
-    // Fetch latest message preview for each conversation
-    const ids = convs.map((c) => c.id);
-    const { data: recentMsgs } = await sb
-      .from('messages_ia')
-      .select('conversation_id, contenu, created_at')
-      .in('conversation_id', ids)
-      .order('created_at', { ascending: false })
-      .limit(100);
-
-    const previewMap = {};
-    if (Array.isArray(recentMsgs)) {
-      recentMsgs.forEach((m) => {
-        if (!previewMap[m.conversation_id]) {
-          previewMap[m.conversation_id] = m.contenu;
-        }
-      });
-    }
-
-    state.conversations = convs.map((c) => ({
-      ...c,
-      lastPreview: previewMap[c.id] || 'Session de diagnostic IndusGard',
-    }));
-
-    renderConversationList();
-    await openConversation(state.conversations[0].id, state.conversations[0].titre);
+    await openConversation(conv.id, conv.titre);
+    updateScrollBottomBtn();
   }
 
   function subscribeRealtime(machineId) {
@@ -800,6 +785,8 @@
       activeRoute = 'login';
       viewLogin.classList.add('active');
       appShell.classList.remove('active');
+      appShell.classList.remove('route-assistant');
+      document.body.style.overflow = '';
       const mode = route === 'login' ? 'login' : 'register';
       setAuthMode(mode, false);
       const targetHash = mode === 'register' ? '#register' : '#login';
@@ -824,6 +811,7 @@
     viewLogin.classList.remove('active');
     appShell.classList.add('active');
     appShell.classList.toggle('route-assistant', route === 'assistant');
+    document.body.style.overflow = route === 'assistant' ? 'hidden' : '';
 
     Object.entries(pageSections).forEach(([key, section]) => {
       section.classList.toggle('active', key === route);
@@ -1882,6 +1870,15 @@
       setChatMobileMode(showingList ? 'thread' : 'list');
     });
   }
+  if (chatMessages) {
+    chatMessages.addEventListener('scroll', updateScrollBottomBtn, { passive: true });
+  }
+  if (btnChatScrollBottom && chatMessages) {
+    btnChatScrollBottom.addEventListener('click', () => {
+      chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
+    });
+  }
+
   if (btnComposerPlus && chatQuickBar) {
     btnComposerPlus.addEventListener('click', () => {
       const willShow = chatQuickBar.hidden;
