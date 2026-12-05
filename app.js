@@ -81,7 +81,7 @@
   const chartUnit = document.getElementById('chart-unit');
   const chartSvg = document.getElementById('live-chart-svg');
 
-  // Assistant elements (Messenger Chat UI)
+  // Assistant elements (Messenger Chat UI + Image & Voice Note)
   const chatApp = document.getElementById('chat-app');
   const chatConvList = document.getElementById('chat-conv-list');
   const chatCountBadge = document.getElementById('chat-count-badge');
@@ -95,6 +95,21 @@
   const btnNewChatHeader = document.getElementById('btn-new-chat-header');
   const btnChatBack = document.getElementById('btn-chat-back');
   const btnComposerPlus = document.getElementById('btn-composer-plus');
+  const btnChatImage = document.getElementById('btn-chat-image');
+  const chatImageInput = document.getElementById('chat-image-input');
+  const chatAttachmentPreview = document.getElementById('chat-attachment-preview');
+  const chatPreviewThumb = document.getElementById('chat-preview-thumb');
+  const chatPreviewName = document.getElementById('chat-preview-name');
+  const btnRemoveAttachment = document.getElementById('btn-remove-attachment');
+  const chatMediaNotice = document.getElementById('chat-media-notice');
+  const chatRecordingBar = document.getElementById('chat-recording-bar');
+  const btnVoiceRecord = document.getElementById('btn-voice-record');
+  const btnVoiceCancel = document.getElementById('btn-voice-cancel');
+  const btnVoiceSend = document.getElementById('btn-voice-send');
+  const recordingTimerEl = document.getElementById('recording-timer');
+  const chatLightbox = document.getElementById('chat-lightbox');
+  const chatLightboxImg = document.getElementById('chat-lightbox-img');
+  const chatLightboxClose = document.getElementById('chat-lightbox-close');
 
   // --- Application State ---
   const state = {
@@ -106,6 +121,15 @@
     conversations: [],
     conversationId: null,
     lastRenderedDateKey: null,
+    pendingImage: null,
+    voiceRecorder: null,
+    voiceStream: null,
+    voiceChunks: [],
+    voiceStartedAt: 0,
+    voiceTimerId: null,
+    voiceRecognition: null,
+    voiceTranscript: '',
+    voiceCancelRequested: false,
     realtimeStarted: false,
     lastRealtimePushAt: 0,
     supabaseLoaded: false,
@@ -573,10 +597,13 @@
 
     clearThreadMessages(false);
     msgs.forEach((m) => {
-      const sources = Array.isArray(m.sources_rag) ? m.sources_rag : [];
+      const rawSources = Array.isArray(m.sources_rag) ? m.sources_rag : [];
+      const mediaEntry = rawSources.find((item) => item && typeof item === 'object' && item.__media);
+      const textSources = rawSources.filter((item) => typeof item === 'string');
       appendChatMessage(m.emetteur === 'technicien' ? 'user' : 'ai', m.contenu, {
         timestamp: m.created_at,
-        sources,
+        sources: textSources,
+        media: mediaEntry || null,
       });
     });
   }
@@ -790,6 +817,7 @@
     activeRoute = route;
     viewLogin.classList.remove('active');
     appShell.classList.add('active');
+    appShell.classList.toggle('route-assistant', route === 'assistant');
 
     Object.entries(pageSections).forEach(([key, section]) => {
       section.classList.toggle('active', key === route);
@@ -1140,6 +1168,305 @@
     if (existing) existing.remove();
   }
 
+  function formatDurationSec(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m}:${String(rem).padStart(2, '0')}`;
+  }
+
+  function showMediaNotice(msg) {
+    if (!chatMediaNotice) return;
+    if (!msg) {
+      chatMediaNotice.hidden = true;
+      chatMediaNotice.textContent = '';
+      return;
+    }
+    chatMediaNotice.textContent = msg;
+    chatMediaNotice.hidden = false;
+    window.setTimeout(() => {
+      if (chatMediaNotice && chatMediaNotice.textContent === msg) {
+        chatMediaNotice.hidden = true;
+      }
+    }, 5000);
+  }
+
+  function openLightbox(src) {
+    if (!chatLightbox || !chatLightboxImg || !src) return;
+    chatLightboxImg.src = src;
+    chatLightbox.hidden = false;
+  }
+
+  function closeLightbox() {
+    if (!chatLightbox || !chatLightboxImg) return;
+    chatLightbox.hidden = true;
+    chatLightboxImg.src = '';
+  }
+
+  function clearPendingImage() {
+    state.pendingImage = null;
+    if (chatImageInput) chatImageInput.value = '';
+    if (chatAttachmentPreview) chatAttachmentPreview.hidden = true;
+    if (chatPreviewThumb) chatPreviewThumb.src = '';
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Lecture du fichier image impossible.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Format image non pris en charge.'));
+        img.onload = () => {
+          const maxSide = 840;
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            const ratio = Math.min(maxSide / width, maxSide / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.76);
+          resolve({
+            __media: true,
+            type: 'image',
+            name: file.name || 'image.jpg',
+            dataUrl,
+          });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleImageSelected(file) {
+    if (!file) return;
+    if (!file.type || !file.type.startsWith('image/')) {
+      showMediaNotice('Veuillez sélectionner un fichier image valide (JPG, PNG, WebP).');
+      return;
+    }
+    showMediaNotice('');
+    try {
+      const compressed = await compressImageFile(file);
+      state.pendingImage = compressed;
+      if (chatPreviewThumb) chatPreviewThumb.src = compressed.dataUrl;
+      if (chatPreviewName) chatPreviewName.textContent = compressed.name;
+      if (chatAttachmentPreview) chatAttachmentPreview.hidden = false;
+      if (chatInput) chatInput.focus();
+    } catch (err) {
+      showMediaNotice(err.message || "Impossible de préparer l'image.");
+    }
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Conversion audio impossible.'));
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function stopVoiceHardware() {
+    if (state.voiceTimerId) {
+      window.clearInterval(state.voiceTimerId);
+      state.voiceTimerId = null;
+    }
+    if (state.voiceRecognition) {
+      try {
+        state.voiceRecognition.stop();
+      } catch {}
+      state.voiceRecognition = null;
+    }
+    if (state.voiceStream) {
+      state.voiceStream.getTracks().forEach((t) => t.stop());
+      state.voiceStream = null;
+    }
+    if (chatRecordingBar) chatRecordingBar.hidden = true;
+    if (chatForm) chatForm.hidden = false;
+  }
+
+  async function startVoiceRecording() {
+    showMediaNotice('');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      showMediaNotice("L'enregistrement vocal n'est pas pris en charge par ce navigateur.");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      state.voiceStream = stream;
+      state.voiceChunks = [];
+      state.voiceTranscript = '';
+      state.voiceCancelRequested = false;
+      state.voiceStartedAt = Date.now();
+
+      const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      state.voiceRecorder = recorder;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          state.voiceChunks.push(ev.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        const cancelled = state.voiceCancelRequested;
+        const durationSec = Math.max(1, Math.round((Date.now() - state.voiceStartedAt) / 1000));
+        const transcript = state.voiceTranscript.trim();
+        const chunks = state.voiceChunks.slice();
+        const type = recorder.mimeType || 'audio/webm';
+        state.voiceRecorder = null;
+        stopVoiceHardware();
+
+        if (cancelled || chunks.length === 0) return;
+
+        try {
+          const blob = new Blob(chunks, { type });
+          const dataUrl = await blobToDataUrl(blob);
+          const media = {
+            __media: true,
+            type: 'audio',
+            dataUrl,
+            durationSec,
+            transcript,
+          };
+          await sendVoiceNote(media);
+        } catch (err) {
+          showMediaNotice("Impossible d'envoyer la note vocale.");
+        }
+      };
+
+      // Optional browser French speech-to-text so the assistant understands spoken questions
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRec) {
+        try {
+          const rec = new SpeechRec();
+          rec.lang = 'fr-FR';
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.onresult = (event) => {
+            let finalText = '';
+            for (let i = 0; i < event.results.length; i++) {
+              finalText += event.results[i][0].transcript;
+            }
+            state.voiceTranscript = finalText.trim();
+          };
+          rec.onerror = () => {};
+          rec.start();
+          state.voiceRecognition = rec;
+        } catch {}
+      }
+
+      recorder.start();
+      if (chatForm) chatForm.hidden = true;
+      if (chatRecordingBar) chatRecordingBar.hidden = false;
+      if (recordingTimerEl) recordingTimerEl.textContent = '0:00';
+
+      state.voiceTimerId = window.setInterval(() => {
+        const elapsedSec = Math.floor((Date.now() - state.voiceStartedAt) / 1000);
+        if (recordingTimerEl) {
+          recordingTimerEl.textContent = formatDurationSec(elapsedSec);
+        }
+        if (elapsedSec >= 60 && state.voiceRecorder && state.voiceRecorder.state === 'recording') {
+          state.voiceRecorder.stop();
+        }
+      }, 250);
+    } catch (err) {
+      stopVoiceHardware();
+      showMediaNotice("Accès au microphone refusé ou indisponible. Autorisez le micro dans votre navigateur.");
+    }
+  }
+
+  function finishVoiceRecording(cancel) {
+    state.voiceCancelRequested = Boolean(cancel);
+    if (state.voiceRecorder && state.voiceRecorder.state === 'recording') {
+      state.voiceRecorder.stop();
+    } else {
+      stopVoiceHardware();
+    }
+  }
+
+  function buildVoicePlayerElement(media) {
+    const player = document.createElement('div');
+    player.className = 'voice-note-player';
+
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'voice-play-btn';
+    playBtn.setAttribute('aria-label', 'Lire la note vocale');
+    const playIcon =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>';
+    const pauseIcon =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+    playBtn.innerHTML = playIcon;
+
+    const waveWrap = document.createElement('div');
+    waveWrap.className = 'voice-wave-wrap';
+    const heights = [7, 13, 19, 11, 22, 16, 9, 20, 24, 14, 10, 21, 17, 12, 23, 15, 9, 18, 13, 8];
+    const bars = heights.map((h) => {
+      const bar = document.createElement('span');
+      bar.className = 'voice-bar';
+      bar.style.height = `${h}px`;
+      waveWrap.appendChild(bar);
+      return bar;
+    });
+
+    const durLabel = document.createElement('span');
+    durLabel.className = 'voice-duration';
+    durLabel.textContent = formatDurationSec(media.durationSec || 0);
+
+    const audio = new Audio(media.dataUrl);
+    audio.preload = 'metadata';
+
+    const updateBars = (ratio) => {
+      const lit = Math.round(ratio * bars.length);
+      bars.forEach((b, idx) => b.classList.toggle('played', idx < lit));
+    };
+
+    audio.addEventListener('timeupdate', () => {
+      const total = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : media.durationSec || 1;
+      updateBars(Math.min(1, audio.currentTime / total));
+      durLabel.textContent = formatDurationSec(audio.currentTime);
+    });
+
+    audio.addEventListener('ended', () => {
+      playBtn.innerHTML = playIcon;
+      updateBars(0);
+      durLabel.textContent = formatDurationSec(media.durationSec || audio.duration || 0);
+    });
+
+    playBtn.addEventListener('click', () => {
+      if (audio.paused) {
+        audio.play().catch(() => {});
+        playBtn.innerHTML = pauseIcon;
+      } else {
+        audio.pause();
+        playBtn.innerHTML = playIcon;
+      }
+    });
+
+    waveWrap.addEventListener('click', (ev) => {
+      const rect = waveWrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      const total = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : media.durationSec || 1;
+      audio.currentTime = ratio * total;
+      updateBars(ratio);
+    });
+
+    player.appendChild(playBtn);
+    player.appendChild(waveWrap);
+    player.appendChild(durLabel);
+    return player;
+  }
+
   function appendChatMessage(role, text, opts = {}) {
     if (!chatMessages) return;
     if (chatEmpty) {
@@ -1173,9 +1500,34 @@
     const bubble = document.createElement('div');
     bubble.className = `chat-bubble ${isUser ? 'chat-bubble-user' : 'chat-bubble-ai'}`;
 
-    const body = document.createElement('div');
-    body.textContent = text;
-    bubble.appendChild(body);
+    const media = opts.media || null;
+    if (media && media.type === 'image' && media.dataUrl) {
+      const imgEl = document.createElement('img');
+      imgEl.className = 'chat-bubble-image';
+      imgEl.src = media.dataUrl;
+      imgEl.alt = media.name || 'Image jointe';
+      imgEl.addEventListener('click', () => openLightbox(media.dataUrl));
+      bubble.appendChild(imgEl);
+    } else if (media && media.type === 'audio' && media.dataUrl) {
+      bubble.appendChild(buildVoicePlayerElement(media));
+      if (media.transcript) {
+        const tr = document.createElement('div');
+        tr.className = 'voice-transcript';
+        tr.textContent = `« ${media.transcript} »`;
+        bubble.appendChild(tr);
+      }
+    }
+
+    const isPlaceholderMediaText =
+      media &&
+      ((media.type === 'image' && text === '📷 Image envoyée') ||
+        (media.type === 'audio' && text.startsWith('🎤 Note vocale')));
+
+    if (text && !isPlaceholderMediaText) {
+      const body = document.createElement('div');
+      body.textContent = text;
+      bubble.appendChild(body);
+    }
 
     if (!isUser && Array.isArray(opts.sources) && opts.sources.length > 0) {
       const srcWrap = document.createElement('div');
@@ -1205,9 +1557,70 @@
     chatInput.style.height = `${Math.min(chatInput.scrollHeight, 108)}px`;
   }
 
+  function generateImageReply(caption) {
+    const cur = formatFrench(METRICS.courant.series[METRICS.courant.series.length - 1], 1);
+    const ten = formatFrench(METRICS.tension.series[METRICS.tension.series.length - 1], 0);
+    const tmp = formatFrench(METRICS.temperature.series[METRICS.temperature.series.length - 1], 1);
+    const vib = formatFrench(METRICS.vibration.series[METRICS.vibration.series.length - 1], 2);
+
+    if (caption) {
+      const base = generateAssistantReply(caption);
+      return {
+        text: `Image bien reçue et associée au dossier du moteur ${state.machine?.code_machine || 'MOT-TRI-001'}. ${base.text}`,
+        sources: ['Inspection visuelle', ...base.sources],
+      };
+    }
+    return {
+      text: `Image bien reçue ! Je l'ai archivée dans la session de diagnostic du moteur (${cur} A · ${ten} V · ${tmp} °C · ${vib} g). Pour un contrôle visuel complet, vérifiez l'absence de traces d'échauffement sur le bornier, le serrage des cosses, l'état des capteurs SCT-013/ZMPT101B et la propreté des ailettes de refroidissement. Précisez votre observation si besoin.`,
+      sources: ['Inspection visuelle', 'Procédure de diagnostic'],
+    };
+  }
+
+  async function sendVoiceNote(media) {
+    if (chatQuickBar) chatQuickBar.hidden = true;
+    if (btnComposerPlus) btnComposerPlus.classList.remove('active');
+
+    const t0 = performance.now();
+    const labelText = `🎤 Note vocale (${formatDurationSec(media.durationSec)})`;
+    appendChatMessage('user', labelText, { media });
+
+    showTypingIndicator();
+    await persistMessage('technicien', media.transcript ? `${labelText} — ${media.transcript}` : labelText, {
+      sources_rag: [media],
+    });
+
+    window.setTimeout(async () => {
+      removeTypingIndicator();
+      let reply;
+      if (media.transcript) {
+        reply = generateAssistantReply(media.transcript);
+        reply = {
+          text: `Note vocale bien comprise (« ${media.transcript} »). ${reply.text}`,
+          sources: ['Note vocale', ...reply.sources],
+        };
+      } else {
+        const cur = formatFrench(METRICS.courant.series[METRICS.courant.series.length - 1], 1);
+        const ten = formatFrench(METRICS.tension.series[METRICS.tension.series.length - 1], 0);
+        const tmp = formatFrench(METRICS.temperature.series[METRICS.temperature.series.length - 1], 1);
+        const vib = formatFrench(METRICS.vibration.series[METRICS.vibration.series.length - 1], 2);
+        reply = {
+          text: `Note vocale (${formatDurationSec(media.durationSec)}) bien reçue et enregistrée dans Supabase ! État actuel du moteur ${state.machine?.code_machine || 'MOT-TRI-001'} : Courant ${cur} A · Tension ${ten} V · Température ${tmp} °C · Vibration ${vib} g. Vous pouvez réécouter votre note ou préciser un paramètre à analyser.`,
+          sources: ['Note vocale'],
+        };
+      }
+      const elapsed = Math.round(performance.now() - t0);
+      appendChatMessage('ai', reply.text, { sources: reply.sources });
+      await persistMessage('assistant', reply.text, {
+        temps_reponse_ms: elapsed,
+        sources_rag: reply.sources,
+      });
+    }, 480);
+  }
+
   async function sendChatText(rawText) {
     const text = String(rawText || '').trim();
-    if (!text) return;
+    const attachedImage = state.pendingImage;
+    if (!text && !attachedImage) return;
 
     if (chatQuickBar) {
       chatQuickBar.hidden = true;
@@ -1217,18 +1630,23 @@
     }
 
     const t0 = performance.now();
-    appendChatMessage('user', text);
+    const displayText = text || '📷 Image envoyée';
+    appendChatMessage('user', displayText, { media: attachedImage });
+
     if (chatInput) {
       chatInput.value = '';
       resizeChatInput();
     }
+    clearPendingImage();
 
     showTypingIndicator();
-    await persistMessage('technicien', text);
+    await persistMessage('technicien', displayText, {
+      sources_rag: attachedImage ? [attachedImage] : [],
+    });
 
     window.setTimeout(async () => {
       removeTypingIndicator();
-      const reply = generateAssistantReply(text);
+      const reply = attachedImage ? generateImageReply(text) : generateAssistantReply(text);
       const elapsed = Math.round(performance.now() - t0);
       appendChatMessage('ai', reply.text, { sources: reply.sources });
       await persistMessage('assistant', reply.text, {
@@ -1462,6 +1880,59 @@
       btnComposerPlus.classList.toggle('active', willShow);
     });
   }
+
+  if (btnChatImage && chatImageInput) {
+    btnChatImage.addEventListener('click', () => chatImageInput.click());
+    chatImageInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) handleImageSelected(file);
+    });
+  }
+
+  if (btnRemoveAttachment) {
+    btnRemoveAttachment.addEventListener('click', clearPendingImage);
+  }
+
+  if (chatInput) {
+    chatInput.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            handleImageSelected(file);
+            break;
+          }
+        }
+      }
+    });
+  }
+
+  if (btnVoiceRecord) {
+    btnVoiceRecord.addEventListener('click', startVoiceRecording);
+  }
+  if (btnVoiceCancel) {
+    btnVoiceCancel.addEventListener('click', () => finishVoiceRecording(true));
+  }
+  if (btnVoiceSend) {
+    btnVoiceSend.addEventListener('click', () => finishVoiceRecording(false));
+  }
+
+  if (chatLightboxClose) {
+    chatLightboxClose.addEventListener('click', closeLightbox);
+  }
+  if (chatLightbox) {
+    chatLightbox.addEventListener('click', (e) => {
+      if (e.target === chatLightbox) closeLightbox();
+    });
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && chatLightbox && !chatLightbox.hidden) {
+      closeLightbox();
+    }
+  });
 
   document.querySelectorAll('.chat-chip[data-prompt]').forEach((chip) => {
     chip.addEventListener('click', () => {
