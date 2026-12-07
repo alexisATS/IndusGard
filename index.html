@@ -397,20 +397,33 @@
           <!-- En-tête fixe en haut -->
           <div class="chat-fixed-header">
             <div class="chat-fixed-header-inner">
-              <button type="button" class="assistant-back-arrow" data-nav="accueil" title="Retour à l'accueil" aria-label="Retour à l'accueil">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <line x1="19" y1="12" x2="5" y2="12"></line>
-                  <polyline points="12 19 5 12 12 5"></polyline>
-                </svg>
-              </button>
+              <div class="chat-fixed-header-left">
+                <button type="button" class="assistant-back-arrow" data-nav="accueil" title="Retour à l'accueil" aria-label="Retour à l'accueil">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                  </svg>
+                </button>
 
-              <div class="chat-header-identity">
-                <div class="chat-header-avatar">
-                  <img src="assets/favicon.png" alt="IndusGard" />
-                  <span class="chat-online-dot" aria-hidden="true"></span>
+                <div class="chat-header-identity">
+                  <div class="chat-header-avatar">
+                    <img src="assets/favicon.png" alt="IndusGard" />
+                    <span class="chat-online-dot" aria-hidden="true"></span>
+                  </div>
+                  <h1 id="heading-assistant" class="chat-header-title">IndusGard <span>IA</span></h1>
                 </div>
-                <h1 id="heading-assistant" class="chat-header-title">IndusGard <span>IA</span></h1>
               </div>
+
+              <button type="button" id="btn-clear-chat" class="chat-clear-btn" title="Effacer les conversations précédentes" aria-label="Effacer les conversations précédentes">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <path d="M10 11v6"></path>
+                  <path d="M14 11v6"></path>
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                </svg>
+                <span class="chat-clear-label">Effacer</span>
+              </button>
             </div>
           </div>
 
@@ -539,6 +552,27 @@
         <div id="chat-lightbox" class="chat-lightbox" hidden role="dialog" aria-modal="true" aria-label="Aperçu de l'image">
           <button type="button" id="chat-lightbox-close" class="chat-lightbox-close" aria-label="Fermer">&times;</button>
           <img id="chat-lightbox-img" class="chat-lightbox-img" src="" alt="Image agrandie" />
+        </div>
+
+        <!-- Modale de confirmation de suppression de l'historique du chat -->
+        <div id="chat-clear-modal" class="chat-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+          <div class="chat-modal-card">
+            <h2 id="clear-modal-title" class="chat-modal-title">Effacer la discussion</h2>
+            <p class="chat-modal-desc">
+              Supprimez les échanges précédents de l'assistant avant de démarrer votre nouvelle session.
+            </p>
+            <div class="chat-modal-actions">
+              <button type="button" id="btn-clear-previous" class="chat-modal-btn chat-modal-btn-dark">
+                Supprimer les messages d'avant aujourd'hui
+              </button>
+              <button type="button" id="btn-clear-all" class="chat-modal-btn chat-modal-btn-danger">
+                Tout effacer
+              </button>
+              <button type="button" id="btn-clear-cancel" class="chat-modal-btn chat-modal-btn-cancel">
+                Annuler
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
