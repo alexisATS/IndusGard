@@ -111,6 +111,11 @@
   const chatLightboxImg = document.getElementById('chat-lightbox-img');
   const chatLightboxClose = document.getElementById('chat-lightbox-close');
   const btnChatScrollBottom = document.getElementById('btn-chat-scroll-bottom');
+  const btnClearChat = document.getElementById('btn-clear-chat');
+  const chatClearModal = document.getElementById('chat-clear-modal');
+  const btnClearPrevious = document.getElementById('btn-clear-previous');
+  const btnClearAll = document.getElementById('btn-clear-all');
+  const btnClearCancel = document.getElementById('btn-clear-cancel');
 
   // --- Application State ---
   const state = {
@@ -1936,9 +1941,79 @@
       if (e.target === chatLightbox) closeLightbox();
     });
   }
+  function openClearModal() {
+    if (chatClearModal) chatClearModal.hidden = false;
+  }
+
+  function closeClearModal() {
+    if (chatClearModal) chatClearModal.hidden = true;
+  }
+
+  async function clearChatHistory(beforeToday) {
+    if (!sb || !state.machine?.id) {
+      clearThreadMessages(true);
+      closeClearModal();
+      return;
+    }
+
+    if (btnClearPrevious) btnClearPrevious.disabled = true;
+    if (btnClearAll) btnClearAll.disabled = true;
+
+    try {
+      const { data, error } = await sb.rpc('clear_machine_chat_messages', {
+        p_machine_id: state.machine.id,
+        p_before_today: Boolean(beforeToday),
+      });
+
+      if (error || !data?.ok) {
+        showMediaNotice(error?.message || data?.error || "Impossible d'effacer l'historique.");
+        return;
+      }
+
+      closeClearModal();
+
+      if (beforeToday && state.conversationId) {
+        await openConversation(state.conversationId, 'IndusGard IA');
+      } else {
+        clearThreadMessages(true);
+      }
+      updateScrollBottomBtn();
+
+      const count = Number(data.deleted_count || 0);
+      if (beforeToday && count === 0) {
+        showMediaNotice("Aucun message antérieur à aujourd'hui à supprimer.");
+      }
+    } catch (err) {
+      showMediaNotice("Erreur réseau lors de la suppression de l'historique.");
+      console.warn('[IndusGard] Erreur suppression chat:', err);
+    } finally {
+      if (btnClearPrevious) btnClearPrevious.disabled = false;
+      if (btnClearAll) btnClearAll.disabled = false;
+    }
+  }
+
+  if (btnClearChat) {
+    btnClearChat.addEventListener('click', openClearModal);
+  }
+  if (btnClearCancel) {
+    btnClearCancel.addEventListener('click', closeClearModal);
+  }
+  if (btnClearPrevious) {
+    btnClearPrevious.addEventListener('click', () => clearChatHistory(true));
+  }
+  if (btnClearAll) {
+    btnClearAll.addEventListener('click', () => clearChatHistory(false));
+  }
+  if (chatClearModal) {
+    chatClearModal.addEventListener('click', (e) => {
+      if (e.target === chatClearModal) closeClearModal();
+    });
+  }
+
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && chatLightbox && !chatLightbox.hidden) {
-      closeLightbox();
+    if (e.key === 'Escape') {
+      if (chatLightbox && !chatLightbox.hidden) closeLightbox();
+      if (chatClearModal && !chatClearModal.hidden) closeClearModal();
     }
   });
 
