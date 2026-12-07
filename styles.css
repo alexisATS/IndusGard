@@ -925,7 +925,135 @@ textarea {
   padding: 0 24px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
+}
+
+.chat-fixed-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.chat-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.chat-clear-btn:hover {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+  background-color: #FDF2F2;
+}
+
+/* --- Confirmation Modal for Clearing Chat History --- */
+.chat-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background-color: rgba(15, 20, 30, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.chat-modal-backdrop[hidden] {
+  display: none;
+}
+
+.chat-modal-card {
+  width: 100%;
+  max-width: 390px;
+  background-color: #FFFFFF;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--brand-red);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
+  padding: 24px 24px 20px;
+}
+
+.chat-modal-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.chat-modal-desc {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+
+.chat-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.chat-modal-btn {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.chat-modal-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.chat-modal-btn-dark {
+  background-color: var(--charcoal);
+  border: 1px solid var(--charcoal);
+  color: #FFFFFF;
+}
+
+.chat-modal-btn-dark:hover:not(:disabled) {
+  background-color: #1F1F1F;
+}
+
+.chat-modal-btn-danger {
+  background-color: var(--brand-red);
+  border: 1px solid var(--brand-red);
+  color: #FFFFFF;
+}
+
+.chat-modal-btn-danger:hover:not(:disabled) {
+  background-color: var(--brand-red-dark);
+}
+
+.chat-modal-btn-cancel {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.chat-modal-btn-cancel:hover:not(:disabled) {
+  background-color: #F4F5F7;
+  color: var(--text-primary);
 }
 
 .assistant-back-arrow {
@@ -2007,6 +2135,17 @@ textarea {
     height: 52px;
     padding: 0 12px;
     gap: 10px;
+  }
+
+  .chat-fixed-header-left {
+    gap: 10px;
+  }
+
+  .chat-clear-btn {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 11px;
+    gap: 5px;
   }
 
   .assistant-back-arrow {
